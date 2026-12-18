@@ -27,3 +27,11 @@ CI run https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50323980730 
 - Refined internal review ZIP: https://drive.google.com/file/d/1I3YMuhXXSyK3RapXOphq6deo08gEqT7G/view
 
 Uploads confirmed by Drive. Independent byte comparison remains pending. The review package is not an approved official submission. Faculty mentor and collective team approval remain required. The hybrid benchmark is synthetic and does not establish industrial savings. This manifest update is documentation only; the validated source snapshot remains f42e8fc.
+
+## Latest demo review package
+
+Supersedes the refined review links above for internal review:
+- PPTX: https://docs.google.com/presentation/d/1RPOgp0laFggE1PVZH9SbCpA2P9VFYTv0/edit
+- ZIP: https://drive.google.com/file/d/14f8L7_KPmUI1IYYL9Eb4-0nw294SypVo/view
+
+Includes actual generated application HTML screenshots and outage recovery evidence, using synthetic data. Uploads confirmed; independent Drive checksum verification and team/mentor approval remain pending. No official submission has been made.
