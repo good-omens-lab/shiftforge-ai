@@ -1,0 +1,2 @@
+# ShiftForge AI prototype snapshot
+Run `pip install -r requirements.txt`, `python -m unittest -v`, `python global_solver.py`, `python train.py --smoke`, `python integrated.py`, and `python app.py` (localhost:8000). The web app is deterministic; ML integration is a separate script. All benchmark inputs are synthetic. No real-data validation or calibrated uncertainty yet. Raw CNC datasets: https://data.mendeley.com/datasets/gtvvwmz7r7/1 and https://data.mendeley.com/datasets/7cghj7fffp/1 .
