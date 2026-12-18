@@ -24,3 +24,18 @@ jobs:
       - run: python global_solver.py
       - run: python train.py --smoke
       - run: python integrated.py
+
+      - name: Package tested source
+        working-directory: .
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix=shiftforge-ai/ HEAD > dist/ShiftForge-source.zip
+          cd dist
+          sha256sum ShiftForge-source.zip > SHA256SUMS.txt
+          git rev-parse HEAD > REVISION.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiftforge-validated-source
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
