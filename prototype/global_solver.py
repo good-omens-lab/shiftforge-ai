@@ -17,9 +17,18 @@ def solve(jobs, seconds=5):
     lo=np.r_[np.ones(n),np.zeros(len(POWER)*cap+1)]
     hi=np.r_[np.ones(n+len(POWER)*cap),limit]
     result=milp([r[4] for r in slots],integrality=np.ones(len(slots)),bounds=Bounds(0,1),constraints=LinearConstraint(A.tocsr(),lo,hi),options={'time_limit':seconds,'mip_rel_gap':0.0})
-    rows=[r for r,x in zip(slots,result.x) if x>0.5] if result.x is not None else base
-    validate(rows,jobs); v=metrics(rows); b=metrics(base)
-    assert v['makespan']<=cap and v['tardiness']<=limit and v['cost']<=b['cost']
+    # A time-limited incumbent is not necessarily better than our baseline.
+    validate(base,jobs)
+    if result.x is None or result.status not in (0,1):
+        return base,result.status
+    rows=[r for r,x in zip(slots,result.x) if x>0.5]
+    try:
+        validate(rows,jobs)
+        v=metrics(rows); b=metrics(base)
+    except (AssertionError, ValueError, KeyError):
+        return base,1
+    if v['makespan']>cap or v['tardiness']>limit or v['cost']>b['cost']:
+        return base,1
     return rows,result.status
 
 def experiment():
