@@ -5,6 +5,7 @@ import sys
 from time import perf_counter
 from bounded import baseline, validate
 from global_solver import solve
+from hybrid import schedule
 from scheduler import metrics
 
 
@@ -20,7 +21,13 @@ def benchmark():
             validate(rows, jobs)
             b, a = metrics(base), metrics(rows)
             assert all(a[k] <= b[k] for k in ('cost', 'makespan', 'tardiness'))
-            yield dict(jobs=n, trial=trial, seconds=round(elapsed, 4), solver_status=status, baseline_cost=b['cost'], optimized_cost=a['cost'], savings_pct=round(100*(b['cost']-a['cost'])/b['cost'], 3), makespan=a['makespan'], tardiness=a['tardiness'])
+            hstart = perf_counter()
+            hybrid, method, hybrid_status = schedule(jobs, seconds=2)
+            hybrid_elapsed = perf_counter() - hstart
+            validate(hybrid, jobs)
+            h = metrics(hybrid)
+            assert all(h[k] <= b[k] for k in ('cost', 'makespan', 'tardiness'))
+            yield dict(hybrid_seconds=round(hybrid_elapsed, 4), hybrid_method=method, hybrid_status=hybrid_status, hybrid_cost=h['cost'], hybrid_savings_pct=round(100*(b['cost']-h['cost'])/b['cost'], 3), jobs=n, trial=trial, seconds=round(elapsed, 4), solver_status=status, baseline_cost=b['cost'], optimized_cost=a['cost'], savings_pct=round(100*(b['cost']-a['cost'])/b['cost'], 3), makespan=a['makespan'], tardiness=a['tardiness'])
 
 
 if __name__ == '__main__':
