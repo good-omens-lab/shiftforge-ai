@@ -1,19 +1,14 @@
-# Synchronization manifest — 2026-12-18
+# Synchronization manifest — 18 December 2026
 
-Remote blob IDs verified by reading each file on prototype/scheduling-baseline.
+Canonical validated source snapshot: `3e2d6d93cacd212aaf426f70a5de440c1a94da5c`.
 
-```
-scheduler.py 642da0b31d36c6c311cc2fb8b4ae45e402a21cea
-test_scheduler.py cbd90173ad5e3b7c82f4036be810305bd8b1ad22
-bounded.py 5a18abbb2adf8d1bc29aac4fac0d6844c5578d20
-global_solver.py 468472006b765ad8d35b316019c23dd02658c96d
-train.py 350a805863678b698d93ec5515e90b8a224f12eb
-requirements.txt aa87c1452b74800989219d80d655f871b2468044
-README.md cf7931333d4e3490b8fc6c3cd8c8443838314c08
-app.py 9226c49e24334b29591433167590bd5dd9585a9e
-integrated.py 262c98d509d548a4a00b29c696987210feb0d25b
-```
+- Source archive: https://github.com/good-omens-lab/shiftforge-ai/archive/3e2d6d93cacd212aaf426f70a5de440c1a94da5c.zip
+- Passing CI: https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50317493660
+- Detailed test evidence: [validation-evidence.md](validation-evidence.md)
+- Competition requirements: [round1-compliance.md](round1-compliance.md)
+- Shared Drive: https://drive.google.com/drive/folders/11rMDMB6dffLsXXIG52ZaVrAV8Fa6NulJ
+- Verified shared validation document: https://docs.google.com/document/d/1SvB2sB17_rKdfXHubCWdFe02A6dI5tLD1ryIHhN8YWo/edit
 
-Drive workspace: https://drive.google.com/drive/folders/11rMDMB6dffLsXXIG52ZaVrAV8Fa6NulJ
+Direct dependencies pinned and fresh CI passed. Local unified HTTP integration verified by three tests. GitHub is canonical for code; Drive evidence is synchronized by reference, not byte-identical mirroring. Existing Drive ZIPs have not been verified against this commit. No automatic Drive mirroring is configured.
 
-Drive snapshot is not byte-identical; GitHub is canonical. No automated sync configured. Real data, uncertainty calibration, unified UI, faculty mentor and final team approval pending.
+Remaining: industrial data validation, calibrated uncertainty, exact original PPTX visual comparison, final ZIP assembly, faculty mentor confirmation and collective approval. Do not describe the source archive as the final competition submission.
