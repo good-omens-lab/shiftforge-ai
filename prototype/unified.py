@@ -118,6 +118,14 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         if urlsplit(self.path).path=="/api/v1/benchmark": self.api()
+        elif urlsplit(self.path).path=="/control-room":
+            from pathlib import Path
+            body=Path(__file__).with_name("control-room.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif urlsplit(self.path).path=="/custom": self.custom()
         else: self.respond()
     def do_POST(self):
