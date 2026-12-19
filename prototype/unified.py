@@ -95,9 +95,13 @@ class Handler(BaseHTTPRequestHandler):
         import json
         d,e,fifo,nominal,chosen,nstats,rstats=prepare()
         def schedule(rows):
-            return [{"job":int(j)+1,"machine":int(k)+1,"start_min":int(s)*5,"end_min":int(b)*5,"cost_inr":float(cost)} for j,k,s,b,cost,*_ in rows]
+            return [{"job":int(j)+1,"machine":int(k)+1,"start_min":int(s)*5,"end_min":int(b)*5,"cost_inr":float(cost),"energy_kwh":float(e[j,k])} for j,k,s,b,cost,*_ in rows]
         def metrics(rows):
-            return {"cost_inr":float(sum(r[4] for r in rows)),"makespan_min":int(max(r[3] for r in rows))*5}
+            horizon=int(max(r[3] for r in rows))
+            load=[0.0]*horizon
+            for j,k,s,b,*_ in rows:
+                for t in range(s,b): load[t]+=float(e[j,k])*12/(b-s)
+            return {"cost_inr":float(sum(r[4] for r in rows)),"makespan_min":horizon*5,"energy_kwh":float(sum(e[r[0],r[1]] for r in rows)),"peak_processing_kw":max(load),"processing_load_kw":load}
         body=json.dumps({"schema_version":"1.0","scenario":"synthetic-six-job","synthetic":True,"schedules":{name:{"jobs":schedule(rows),"metrics":metrics(rows)} for name,rows in (("fifo",fifo),("nominal",nominal),("risk_aware",chosen))},"holdout":{"scenarios":500,"nominal":{"cost_inr":float(nstats[0]),"mean_tardiness_min":float(nstats[1]),"all_on_time_fraction":float(nstats[2])},"risk_aware":{"cost_inr":float(rstats[0]),"mean_tardiness_min":float(rstats[1]),"all_on_time_fraction":float(rstats[2])}}}).encode()
         self.send_response(200)
         self.send_header("Content-Type","application/json; charset=utf-8")
