@@ -44,3 +44,6 @@ See the [contribution audit](docs/contribution-audit-2026-12-19.md) for evidence
 
 ## Round 1 reference results
 All synthetic; supplied verified reference figures for revision `f42e8fc`: FIFO INR 33.68 vs optimized INR 30.41 (9.7% lower), 40 min makespan both. Risk-aware vs nominal MILP across 500 scenarios: mean tardiness 7.01 to 5.90 min, on-time 21.4% to 28.4%, mean cost INR 30.03 to 30.16 (+0.4%). Outage recovery: M2 unavailable from minute 20 for 15 min; J1 moves M2 to M3, makespan 40 to 45 min. Reported 21 passing unit tests. WAPE, interval coverage and recovery latency are targets only. These reference results have not been rerun in this documentation update.
+
+## Reproduction evidence — 19 December 2026
+[CI run 50464390550](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50464390550) on commit `38fa3bdb022edaf1d6a10fc6173e54fdb35916db` passed 21 tests in 1.098 s and reproduced FIFO INR 33.6805 and MILP INR 30.4142, energy 4.1068 and 3.8668 kWh respectively, both 40 min and zero tardiness. Synthetic only. The separate `prototype/verify_reproduction.py` gate was not invoked by this run; its execution remains pending. Alternative local environment discrepancies have not been causally isolated.
