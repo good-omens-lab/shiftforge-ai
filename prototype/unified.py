@@ -67,7 +67,7 @@ def page(form=None):
         for j,k,s,b,cost,*_ in sorted(nominal,key=lambda r:r[0]):
             old=baseline[j]
             rows.append(f'<tr><td>J{j+1}</td><td>M{old[1]+1} → M{k+1}</td><td>{5*old[2]} → {5*s}</td><td>{old[4]:.2f} → {cost:.2f}</td><td>{cost-old[4]:+.2f}</td></tr>')
-        return '<p>Nominal MILP minimizes modeled electricity cost subject to production constraints. Individual jobs may cost more when the overall schedule benefits.</p><table><tr><th>Job</th><th>Machine</th><th>Start (min)</th><th>Cost (INR)</th><th>Cost change</th></tr>'+''.join(rows)+'</table>'+f'<p>Risk-aware holdout trade-off: mean tardiness changes by {(risk_stats[1]-base_stats[1])*5:+.2f} min and mean cost by INR {risk_stats[0]-base_stats[0]:+.2f}. These are observed synthetic outcomes, not causal explanations or guarantees.</p>'
+        return '<p>Nominal MILP minimizes modeled electricity cost subject to production constraints. Individual jobs may cost more when the overall schedule benefits.</p><table><tr><th>Job</th><th>Machine</th><th>Start (min)</th><th>Cost (INR)</th><th>Cost change</th></tr>'+''.join(rows)+'</table>'+f'<p>Risk-aware holdout trade-off: mean tardiness changes by {(risk_stats[1]-base_stats[1]):+.2f} min and mean cost by INR {risk_stats[0]-base_stats[0]:+.2f}. These are observed synthetic outcomes, not causal explanations or guarantees.</p>'
     def playback(rows):
         import json
         data=json.dumps([[int(j)+1,int(k)+1,int(s)*5,int(b)*5] for j,k,s,b,*_ in rows])
@@ -95,11 +95,37 @@ class Handler(BaseHTTPRequestHandler):
         import json
         d,e,fifo,nominal,chosen,nstats,rstats=prepare()
         def schedule(rows):
-            return [{"job":int(j)+1,"machine":int(k)+1,"start_min":int(s)*5,"end_min":int(b)*5,"cost_inr":float(cost)} for j,k,s,b,cost,*_ in rows]
+            return [{"job":int(j)+1,"machine":int(k)+1,"start_min":int(s)*5,"end_min":int(b)*5,"cost_inr":float(cost),"energy_kwh":float(e[j,k])} for j,k,s,b,cost,*_ in rows]
         def metrics(rows):
-            return {"cost_inr":float(sum(r[4] for r in rows)),"makespan_min":int(max(r[3] for r in rows))*5}
-        body=json.dumps({"schema_version":"1.0","scenario":"synthetic-six-job","synthetic":True,"schedules":{name:{"jobs":schedule(rows),"metrics":metrics(rows)} for name,rows in (("fifo",fifo),("nominal",nominal),("risk_aware",chosen))},"holdout":{"scenarios":500,"nominal":{"cost_inr":float(nstats[0]),"mean_tardiness_min":float(nstats[1])*5,"all_on_time_fraction":float(nstats[2])},"risk_aware":{"cost_inr":float(rstats[0]),"mean_tardiness_min":float(rstats[1])*5,"all_on_time_fraction":float(rstats[2])}}}).encode()
+            horizon=int(max(r[3] for r in rows))
+            load=[0.0]*horizon
+            for j,k,s,b,*_ in rows:
+                for t in range(s,b): load[t]+=float(e[j,k])*12/(b-s)
+            return {"cost_inr":float(sum(r[4] for r in rows)),"makespan_min":horizon*5,"energy_kwh":float(sum(e[r[0],r[1]] for r in rows)),"peak_processing_kw":max(load),"processing_load_kw":load}
+        body=json.dumps({"schema_version":"1.0","scenario":"synthetic-six-job","synthetic":True,"schedules":{name:{"jobs":schedule(rows),"metrics":metrics(rows)} for name,rows in (("fifo",fifo),("nominal",nominal),("risk_aware",chosen))},"holdout":{"scenarios":500,"nominal":{"cost_inr":float(nstats[0]),"mean_tardiness_min":float(nstats[1]),"all_on_time_fraction":float(nstats[2])},"risk_aware":{"cost_inr":float(rstats[0]),"mean_tardiness_min":float(rstats[1]),"all_on_time_fraction":float(rstats[2])}}}).encode()
         self.send_response(200)
+        self.send_header("Content-Type","application/json; charset=utf-8")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def recovery_api(self,form):
+        import json
+        try:
+            d,e,fifo,nominal,chosen,_,_=prepare()
+            cap=max(r[3] for r in chosen)
+            m,s,t=(int(form[k][0]) for k in ("machine","start","duration"))
+            if not 1<=m<=d.shape[1] or not 0<=s<=cap*5 or not 5<=t<=60 or s%5 or t%5:
+                raise ValueError("Use valid machine and five-minute increments.")
+            out=recover(chosen,d,e,s//5,(m-1,s//5,(s+t)//5),cap+12,due=cap)
+            def rows(items):
+                return [{"job":int(j)+1,"machine":int(k)+1,"start_min":int(a)*5,"end_min":int(b)*5,"cost_inr":float(cost)} for j,k,a,b,cost,*_ in items]
+            payload={"synthetic":True,"before":rows(chosen),"after":rows(out),"makespan_min":int(max(r[3] for r in out))*5,"cost_inr":float(sum(r[4] for r in out))}
+            status=200
+        except (KeyError,IndexError,ValueError,RuntimeError,AssertionError) as exc:
+            payload={"error":str(exc)}
+            status=422
+        body=json.dumps(payload).encode()
+        self.send_response(status)
         self.send_header("Content-Type","application/json; charset=utf-8")
         self.send_header("Content-Length",str(len(body)))
         self.end_headers()
@@ -118,6 +144,14 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         if urlsplit(self.path).path=="/api/v1/benchmark": self.api()
+        elif urlsplit(self.path).path=="/control-room":
+            from pathlib import Path
+            body=Path(__file__).with_name("control-room.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif urlsplit(self.path).path=="/custom": self.custom()
         else: self.respond()
     def do_POST(self):
@@ -125,7 +159,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError: self.send_error(400); return
         if not 0<=n<=4096: self.send_error(413); return
         form=parse_qs(self.rfile.read(n).decode(),keep_blank_values=True)
-        if urlsplit(self.path).path=="/custom": self.custom(form)
+        if urlsplit(self.path).path=="/api/v1/recovery": self.recovery_api(form)
+        elif urlsplit(self.path).path=="/custom": self.custom(form)
         else: self.respond(form)
 if __name__=="__main__":
     print("Open http://127.0.0.1:8000")

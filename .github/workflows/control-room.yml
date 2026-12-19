@@ -1,0 +1,50 @@
+name: Control room validation
+on:
+  push:
+    branches: [v2/control-room]
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements.txt
+      - run: |
+          python -c "import re,pathlib; pathlib.Path('/tmp/control-room.js').write_text(re.search(r'<script>(.*?)</script>',pathlib.Path('control-room.html').read_text(),re.S).group(1))"
+          node --check /tmp/control-room.js
+      - run: |
+          python unified.py > /tmp/server.log 2>&1 &
+          trap 'cat /tmp/server.log' EXIT
+          python - <<'PY'
+          import json,time,urllib.request,urllib.parse
+          base='http://127.0.0.1:8000'
+          for i in range(30):
+              try:
+                  assert urllib.request.urlopen(base+'/healthz',timeout=2).read()==b'ok'
+                  break
+              except OSError:
+                  time.sleep(1)
+          else:
+              raise RuntimeError('Server failed to start')
+          assert b'SHIFTFORGE AI' in urllib.request.urlopen(base+'/control-room').read()
+          d=json.load(urllib.request.urlopen(base+'/api/v1/benchmark',timeout=120))
+          assert d['synthetic'] and d['holdout']['scenarios']==500
+          assert abs(d['schedules']['fifo']['metrics']['cost_inr']-33.68)<.02
+          assert abs(d['schedules']['nominal']['metrics']['cost_inr']-30.41)<.02
+          assert abs(d['holdout']['nominal']['mean_tardiness_min']-7.01)<.02
+          assert abs(d['holdout']['risk_aware']['mean_tardiness_min']-5.90)<.02
+          payload=urllib.parse.urlencode(dict(machine=2,start=20,duration=15)).encode()
+          r=json.load(urllib.request.urlopen(base+'/api/v1/recovery',data=payload,timeout=120))
+          assert r['makespan_min']==45
+          assert next(j for j in r['after'] if j['job']==1)['machine']==3
+          print('Control room API smoke tests passed')
+          PY
