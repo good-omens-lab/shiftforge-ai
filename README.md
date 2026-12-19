@@ -2,6 +2,14 @@
 
 Uncertainty-aware production and energy scheduling for industrial machining facilities. Developed by Good Omens for Thermax InnoMax 2.0.
 
+## Live demonstrations
+
+- [Unified team application](https://shiftforge-team-unified.onrender.com) — React + FastAPI, ML/MILP and CP-SAT; staging branch `integration/team-unified`. Render deployment confirmed live; browser acceptance pending.
+- [Research control room](https://shiftforge-control-room.onrender.com/control-room) — separate research prototype.
+- [Team integration CI](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50510838393) — passed before deployment packaging.
+
+Free hosting may require a cold start. All scenarios are synthetic; the five-job CP-SAT and six-job ML benchmarks are distinct.
+
 ## Architecture
 Job and machine attributes → gradient boosting predictions → MILP scheduling → scenario-based risk comparison → outage recovery → operator review.
 
@@ -27,7 +35,7 @@ All current benchmark inputs are synthetic. Results are not measured industrial 
 ## Repository map
 - `prototype/`: executable research prototype and unit tests
 - `docs/`: design and technical plans
-- `backend/`, `frontend/`, `ml/`, `data/`: planned production-oriented workstreams
+- `backend/`, `frontend/`: integrated FastAPI and React application; `ml/`, `data/`: planned workstreams
 
 See [prototype notes](prototype/README.md) and [contribution guidance](CONTRIBUTING.md).
 
@@ -38,7 +46,7 @@ All members are CSE students at IIT Patna, with equal team voting rights. Respon
 |---|---|
 | Rahul Kumar Sahoo — Team Lead | End-to-end architecture, AI/ML, MILP optimization, full-stack integration, testing and release engineering |
 | Prashant Raj | Independent ML and optimization validation (assigned) |
-| Aman Kumar | Industrial research and application validation (assigned) |
+| Aman Kumar | React frontend, FastAPI, CP-SAT and industrial simulation contribution |
 
 See the [contribution audit](docs/contribution-audit-2026-12-19.md) for evidence and limitations. Faculty mentor consent is pending.
 
