@@ -211,6 +211,13 @@ function EnergyChart({ data, total }) {
   );
 }
 
+function DecisionIntelligence({data}){
+ const [penalty,P]=useState(1);
+ const {fifo,nominal}=data.schedules;
+ const ranked=Object.entries(data.holdout).filter(([k])=>k!=="scenarios").map(([k,v])=>({k,...v,score:v.cost_inr+penalty*v.mean_tardiness_min})).sort((a,b)=>a.score-b.score);
+ return <section style={{marginTop:20}}><h3>Decision intelligence</h3><p>Compare observed solver decisions, not causal feature attribution.</p><div style={{overflowX:"auto"}}><table><thead><tr><th>Job</th><th>FIFO machine / start</th><th>MILP machine / start</th><th>Cost change (INR)</th></tr></thead><tbody>{fifo.jobs.map(a=>{const b=nominal.jobs.find(j=>j.job===a.job);return b&&<tr key={a.job}><td>J{a.job}</td><td>M{a.machine} / {a.start_min} min</td><td>M{b.machine} / {b.start_min} min</td><td>{(b.cost_inr-a.cost_inr).toFixed(2)}</td></tr>})}</tbody></table></div><h4>Deadline reliability trade-off</h4><label>Delay penalty (INR/min): {penalty}<input type="range" min="0" max="10" step="0.1" value={penalty} onChange={e=>P(Number(e.target.value))}/></label><table><thead><tr><th>Strategy</th><th>Mean cost</th><th>Mean tardiness (min)</th><th>All on time</th><th>Combined score</th></tr></thead><tbody>{ranked.map(v=><tr key={v.k}><td>{v.k}</td><td>{v.cost_inr.toFixed(2)}</td><td>{v.mean_tardiness_min.toFixed(2)}</td><td>{(100*v.all_on_time_fraction).toFixed(1)}%</td><td>{v.score.toFixed(2)}</td></tr>)}</tbody></table><p>Lowest score at selected penalty: <b>{ranked[0]?.k}</b>. This ranks existing schedules on 500 synthetic holdout scenarios; it does not re-optimize or guarantee future outcomes.</p></section>
+}
+
 function SustainabilityCenter({schedules}){
  const [factor,F]=useState("0.7");
  const f=Number(factor), valid=factor!==""&&Number.isFinite(f)&&f>=0&&f<=2;
@@ -230,7 +237,7 @@ function MLBenchmark() {
   const [data,setData]=useState(null);
   const [error,setError]=useState("");
   useEffect(()=>{const controller=new AbortController();fetch(API_BASE_URL+"/api/v1/benchmark",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("Benchmark unavailable");return r.json()}).then(setData).catch(e=>{if(e.name!=="AbortError")setError(e.message)});return ()=>controller.abort()},[]);
-  return <section className="metric" style={{margin:"16px 0"}}><h2>ML &amp; uncertainty intelligence</h2><p>Separate synthetic six-job benchmark; not directly comparable with the five-job CNC scenario.</p>{error?<p role="alert">{error}</p>:!data?<p>Computing benchmark…</p>:<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{Object.entries(data.schedules).map(([name,s])=><div className="metric" key={name}><b>{name.replaceAll("_"," ")}</b><strong>{money(s.metrics.cost_inr)}</strong><small>{s.metrics.energy_kwh.toFixed(3)} kWh · {s.metrics.makespan_min} min</small></div>)}</div><p>500 synthetic holdout scenarios: mean tardiness {data.holdout.nominal.mean_tardiness_min.toFixed(2)} → {data.holdout.risk_aware.mean_tardiness_min.toFixed(2)} min.</p><FactoryPlayback schedules={data.schedules}/><SustainabilityCenter schedules={data.schedules}/></>}</section>
+  return <section className="metric" style={{margin:"16px 0"}}><h2>ML &amp; uncertainty intelligence</h2><p>Separate synthetic six-job benchmark; not directly comparable with the five-job CNC scenario.</p>{error?<p role="alert">{error}</p>:!data?<p>Computing benchmark…</p>:<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{Object.entries(data.schedules).map(([name,s])=><div className="metric" key={name}><b>{name.replaceAll("_"," ")}</b><strong>{money(s.metrics.cost_inr)}</strong><small>{s.metrics.energy_kwh.toFixed(3)} kWh · {s.metrics.makespan_min} min</small></div>)}</div><p>500 synthetic holdout scenarios: mean tardiness {data.holdout.nominal.mean_tardiness_min.toFixed(2)} → {data.holdout.risk_aware.mean_tardiness_min.toFixed(2)} min.</p><FactoryPlayback schedules={data.schedules}/><SustainabilityCenter schedules={data.schedules}/><DecisionIntelligence data={data}/></>}</section>
 }
 
 function OrderStudio(){
