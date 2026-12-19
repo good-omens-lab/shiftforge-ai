@@ -201,3 +201,26 @@ def custom_order(order: CustomOrder):
         return {"synthetic":True,"model":"deterministic-milp","fifo":pack(b),"optimized":pack(o),"fifo_metrics":x,"optimized_metrics":y,"solver_status":str(status)}
     except (ValueError,AssertionError) as exc:
         raise HTTPException(422,detail=str(exc))
+
+
+class OutageInput(BaseModel):
+    machine: int = Field(ge=1,le=3)
+    start: int = Field(ge=0)
+    duration: int = Field(ge=5,le=60)
+
+@app.post("/api/v1/recovery")
+def configurable_recovery(order: OutageInput):
+    from unified import prepare
+    from recovery import recover
+    d,e,_,_,chosen,_,_=prepare()
+    cap=max(r[3] for r in chosen)
+    m,s,t=order.machine,order.start,order.duration
+    if s>cap*5 or s%5 or t%5:
+        raise HTTPException(422,detail="Use five-minute increments within the original schedule.")
+    try:
+        out=recover(chosen,d,e,s//5,(m-1,s//5,(s+t)//5),cap+12,due=cap)
+        def pack(rows):
+            return [{"job":int(j)+1,"machine":int(k)+1,"start_min":int(a)*5,"end_min":int(b)*5,"cost_inr":float(cost)} for j,k,a,b,cost,*_ in rows]
+        return {"synthetic":True,"before":pack(chosen),"after":pack(out),"makespan_min":int(max(r[3] for r in out))*5,"cost_inr":float(sum(r[4] for r in out))}
+    except (ValueError,RuntimeError,AssertionError) as exc:
+        raise HTTPException(422,detail=str(exc))
