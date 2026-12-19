@@ -2,6 +2,14 @@
 
 Uncertainty-aware production and energy scheduling for industrial machining facilities. Developed by Good Omens for Thermax InnoMax 2.0.
 
+## Live demonstrations
+
+- [Unified team application](https://shiftforge-team-unified.onrender.com) — React + FastAPI, ML/MILP and CP-SAT; staging branch `integration/team-unified`. Render deployment confirmed live; browser acceptance pending.
+- [Research control room](https://shiftforge-control-room.onrender.com/control-room) — separate research prototype.
+- [Team integration CI](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50510838393) — passed before deployment packaging.
+
+Free hosting may require a cold start. All scenarios are synthetic; the five-job CP-SAT and six-job ML benchmarks are distinct.
+
 ## Architecture
 Job and machine attributes → gradient boosting predictions → MILP scheduling → scenario-based risk comparison → outage recovery → operator review.
 
