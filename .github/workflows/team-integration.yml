@@ -50,4 +50,24 @@ jobs:
                   assert all(a[1]<=b[0] for a,b in zip(rows,rows[1:]))
               if scenario=='recovery':
                   assert all(j['machine']!='CNC-03' for j in r['schedule'])
+          def custom(jobs):
+              payload=json.dumps(dict(jobs=jobs,power='10,12,15',peak=10,off=6)).encode()
+              req=urllib.request.Request('http://127.0.0.1:8000/api/v1/custom',data=payload,headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=120) as response:
+                  return json.load(response)
+          for jobs,count in [('J1,2,8\nJ2,3,10\nJ3,1,6',3),('A,1,5\nB,2,8',2)]:
+              r=custom(jobs)
+              assert r['model']=='deterministic-milp'
+              for strategy in ('fifo','optimized'):
+                  rows=r[strategy]
+                  assert len(rows)==count and len({j['job'] for j in rows})==count
+                  for m in {j['machine'] for j in rows}:
+                      spans=sorted((j['start_hour'],j['end_hour']) for j in rows if j['machine']==m)
+                      assert all(a[1]<=b[0] for a,b in zip(spans,spans[1:]))
+          try:
+              custom('A,1,5\nA,2,8')
+          except urllib.error.HTTPError as e:
+              assert e.code==422
+          else:
+              raise AssertionError('Duplicate job IDs accepted')
           PY
