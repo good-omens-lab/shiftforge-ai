@@ -218,6 +218,12 @@ function MLBenchmark() {
   return <section className="metric" style={{margin:"16px 0"}}><h2>ML &amp; uncertainty intelligence</h2><p>Separate synthetic six-job benchmark; not directly comparable with the five-job CNC scenario.</p>{error?<p role="alert">{error}</p>:!data?<p>Computing benchmark…</p>:<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{Object.entries(data.schedules).map(([name,s])=><div className="metric" key={name}><b>{name.replaceAll("_"," ")}</b><strong>{money(s.metrics.cost_inr)}</strong><small>{s.metrics.energy_kwh.toFixed(3)} kWh · {s.metrics.makespan_min} min</small></div>)}</div><p>500 synthetic holdout scenarios: mean tardiness {data.holdout.nominal.mean_tardiness_min.toFixed(2)} → {data.holdout.risk_aware.mean_tardiness_min.toFixed(2)} min.</p></>}</section>
 }
 
+function OrderStudio(){
+ const [jobs,setJobs]=useState("J1,2,8\nJ2,3,10\nJ3,1,6"),[power,setPower]=useState("10,12,15"),[peak,setPeak]=useState(10),[off,setOff]=useState(6),[result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ async function run(e){e.preventDefault();setBusy(true);setError("");setResult(null);try{const r=await fetch(API_BASE_URL+"/api/v1/custom",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jobs,power,peak:Number(peak),off:Number(off)})});const d=await r.json();if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"Check input values");setResult(d)}catch(e){setError(e.message)}finally{setBusy(false)}}
+ return <details className="metric" style={{margin:"16px 0"}}><summary style={{cursor:"pointer",fontWeight:700}}>Custom Order Studio — configure your own factory scenario</summary><p>Deterministic MILP laboratory. Hours, kW and INR/kWh. Three interchangeable machines; processing energy only.</p><form onSubmit={run} style={{display:"grid",gap:12}}><label>Jobs (ID, duration hours, due hour)<textarea required rows={5} value={jobs} onChange={e=>setJobs(e.target.value)} style={{display:"block",width:"100%",color:"inherit",background:"transparent"}}/></label><label>Machine power (three comma-separated kW values)<input required value={power} onChange={e=>setPower(e.target.value)}/></label><label>Peak tariff (hours 4–10)<input type="number" min="1" max="100" required value={peak} onChange={e=>setPeak(e.target.value)}/></label><label>Off-peak tariff<input type="number" min="1" max="100" required value={off} onChange={e=>setOff(e.target.value)}/></label><button disabled={busy} type="submit">{busy?"Optimizing…":"Run custom optimization"}</button></form>{error&&<p role="alert">{error}</p>}{result&&<><p>Solver status: {result.solver_status}</p><table><thead><tr><th>Metric</th><th>FIFO</th><th>Optimized</th></tr></thead><tbody>{Object.entries(result.fifo_metrics).map(([k,v])=><tr key={k}><td>{k}</td><td>{v}</td><td>{result.optimized_metrics[k]}</td></tr>)}</tbody></table>{["fifo","optimized"].map(k=><div key={k}><h3>{k}</h3><Gantt items={result[k].map(j=>({job:j.job,machine:"CNC-0"+j.machine,start:j.start_hour*60,end:j.end_hour*60}))}/></div>)}</>}</details>
+}
+
 export default function App() {
   const [scenario, setScenario] = useState("normal");
   const [activePage, setActivePage] = useState("overview");
@@ -453,6 +459,7 @@ export default function App() {
 
       <main className="main">
         <MLBenchmark />
+        <OrderStudio />
         <header className="topbar">
           <div>
             <div className="eyebrow">
