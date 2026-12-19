@@ -179,3 +179,25 @@ def ml_benchmark():
 _dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 if _dist.is_dir():
     app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="frontend-assets")
+
+
+from threading import Lock
+from pydantic import BaseModel, Field
+_custom_lock = Lock()
+class CustomOrder(BaseModel):
+    jobs: str = Field(max_length=4000)
+    power: str = Field(max_length=40)
+    peak: int = Field(ge=1,le=100)
+    off: int = Field(ge=1,le=100)
+
+@app.post("/api/v1/custom")
+def custom_order(order: CustomOrder):
+    from app import run
+    try:
+        with _custom_lock:
+            b,o,x,y,status=run(order.jobs,order.power,order.peak,order.off)
+        def pack(rows):
+            return [{"job":str(j),"machine":int(k)+1,"start_hour":int(s),"end_hour":int(e)} for j,k,s,e,*_ in rows]
+        return {"synthetic":True,"model":"deterministic-milp","fifo":pack(b),"optimized":pack(o),"fifo_metrics":x,"optimized_metrics":y,"solver_status":str(status)}
+    except (ValueError,AssertionError) as exc:
+        raise HTTPException(422,detail=str(exc))
