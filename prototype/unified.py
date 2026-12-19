@@ -67,7 +67,7 @@ def page(form=None):
         for j,k,s,b,cost,*_ in sorted(nominal,key=lambda r:r[0]):
             old=baseline[j]
             rows.append(f'<tr><td>J{j+1}</td><td>M{old[1]+1} → M{k+1}</td><td>{5*old[2]} → {5*s}</td><td>{old[4]:.2f} → {cost:.2f}</td><td>{cost-old[4]:+.2f}</td></tr>')
-        return '<p>Nominal MILP minimizes modeled electricity cost subject to production constraints. Individual jobs may cost more when the overall schedule benefits.</p><table><tr><th>Job</th><th>Machine</th><th>Start (min)</th><th>Cost (INR)</th><th>Cost change</th></tr>'+''.join(rows)+'</table>'+f'<p>Risk-aware holdout trade-off: mean tardiness changes by {(risk_stats[1]-base_stats[1])*5:+.2f} min and mean cost by INR {risk_stats[0]-base_stats[0]:+.2f}. These are observed synthetic outcomes, not causal explanations or guarantees.</p>'
+        return '<p>Nominal MILP minimizes modeled electricity cost subject to production constraints. Individual jobs may cost more when the overall schedule benefits.</p><table><tr><th>Job</th><th>Machine</th><th>Start (min)</th><th>Cost (INR)</th><th>Cost change</th></tr>'+''.join(rows)+'</table>'+f'<p>Risk-aware holdout trade-off: mean tardiness changes by {(risk_stats[1]-base_stats[1]):+.2f} min and mean cost by INR {risk_stats[0]-base_stats[0]:+.2f}. These are observed synthetic outcomes, not causal explanations or guarantees.</p>'
     def playback(rows):
         import json
         data=json.dumps([[int(j)+1,int(k)+1,int(s)*5,int(b)*5] for j,k,s,b,*_ in rows])
