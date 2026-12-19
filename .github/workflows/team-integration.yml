@@ -78,3 +78,46 @@ jobs:
           assert len(recovery['after'])==6
           assert all(j['machine']!=2 or j['end_min']<=20 or j['start_min']>=35 for j in recovery['after'])
           PY
+
+      - name: Browser acceptance
+        run: |
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          cd backend
+          python -m uvicorn api:app --host 127.0.0.1 --port 8000 > /tmp/browser-api.log 2>&1 &
+          trap 'cat /tmp/browser-api.log' EXIT
+          python - <<'PY'
+          import time, urllib.request
+          from playwright.sync_api import sync_playwright
+          for _ in range(60):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=2)
+                  break
+              except OSError:
+                  time.sleep(1)
+          else:
+              raise RuntimeError('Server unavailable')
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={'width':1440,'height':900})
+              errors=[]
+              page.on('pageerror',lambda e: errors.append(str(e)))
+              page.goto('http://127.0.0.1:8000/',timeout=120000)
+              page.get_by_text('Factory playback · solver-driven',exact=True).wait_for(timeout=120000)
+              page.get_by_text('Custom Order Studio',exact=False).first.click()
+              page.get_by_role('button',name='Run custom optimization').click()
+              page.get_by_text('Solver status:',exact=False).first.wait_for(timeout=120000)
+              page.get_by_text('Disruption Lab — configurable ML schedule recovery',exact=True).click()
+              page.get_by_role('button',name='Simulate outage',exact=True).click()
+              page.get_by_text('Recovered makespan: 45 min',exact=False).wait_for(timeout=120000)
+              assert not errors, errors
+              page.screenshot(path='/tmp/shiftforge-desktop.png',full_page=True)
+              page.set_viewport_size({'width':390,'height':844})
+              page.screenshot(path='/tmp/shiftforge-mobile.png',full_page=True)
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-acceptance-screenshots
+          path: /tmp/shiftforge-*.png
