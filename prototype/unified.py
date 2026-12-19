@@ -80,8 +80,22 @@ class Handler(BaseHTTPRequestHandler):
     def custom(self,form=None):
         body=custom_app.page(form).replace("<h1>ShiftForge AI</h1>",'<p><a href="/">Back to control center</a></p><h1>Custom CSV scheduling lab</h1><p>Deterministic solver only; separate from the synthetic ML model.</p><label>Load CSV file (no header; ID, duration hours, due hour)<input type="file" accept=".csv,text/csv" id="csvfile"></label><script>document.getElementById("csvfile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>3000){alert("CSV must be under 3000 bytes");return}document.querySelector("textarea[name=jobs]").value=await f.text()})</script>').encode()
         self.send_response(200); self.send_header("Content-Type","text/html; charset=utf-8"); self.send_header("Content-Length",str(len(body))); self.end_headers(); self.wfile.write(body)
+    def api(self):
+        import json
+        d,e,fifo,nominal,chosen,nstats,rstats=prepare()
+        def schedule(rows):
+            return [{"job":int(j)+1,"machine":int(k)+1,"start_min":int(s)*5,"end_min":int(b)*5,"cost_inr":float(cost)} for j,k,s,b,cost,*_ in rows]
+        def metrics(rows):
+            return {"cost_inr":float(sum(r[4] for r in rows)),"makespan_min":int(max(r[3] for r in rows))*5}
+        body=json.dumps({"schema_version":"1.0","scenario":"synthetic-six-job","synthetic":True,"schedules":{name:{"jobs":schedule(rows),"metrics":metrics(rows)} for name,rows in (("fifo",fifo),("nominal",nominal),("risk_aware",chosen))},"holdout":{"scenarios":500,"nominal":{"cost_inr":float(nstats[0]),"mean_tardiness_min":float(nstats[1])*5,"all_on_time_fraction":float(nstats[2])},"risk_aware":{"cost_inr":float(rstats[0]),"mean_tardiness_min":float(rstats[1])*5,"all_on_time_fraction":float(rstats[2])}}}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type","application/json; charset=utf-8")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
     def do_GET(self):
-        if urlsplit(self.path).path=="/custom": self.custom()
+        if urlsplit(self.path).path=="/api/v1/benchmark": self.api()
+        elif urlsplit(self.path).path=="/custom": self.custom()
         else: self.respond()
     def do_POST(self):
         try: n=int(self.headers.get("Content-Length",0))
