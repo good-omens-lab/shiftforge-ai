@@ -66,4 +66,5 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(parse_qs(self.rfile.read(n).decode(),keep_blank_values=True))
 if __name__=="__main__":
     print("Open http://127.0.0.1:8000")
-    HTTPServer(("127.0.0.1",8000),Handler).serve_forever()
+    import os
+    HTTPServer(("0.0.0.0",int(os.environ.get("PORT","8000"))),Handler).serve_forever()
