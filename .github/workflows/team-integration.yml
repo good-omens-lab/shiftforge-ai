@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -84,14 +84,14 @@ jobs:
           pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
           cd backend
-          python -m uvicorn api:app --host 127.0.0.1 --port 8000 > /tmp/browser-api.log 2>&1 &
+          python -m uvicorn api:app --host 127.0.0.1 --port 8001 > /tmp/browser-api.log 2>&1 &
           trap 'cat /tmp/browser-api.log' EXIT
           python - <<'PY'
           import time, urllib.request
           from playwright.sync_api import sync_playwright
           for _ in range(60):
               try:
-                  urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=2)
+                  urllib.request.urlopen('http://127.0.0.1:8001/api/health',timeout=2)
                   break
               except OSError:
                   time.sleep(1)
@@ -102,7 +102,7 @@ jobs:
               page=browser.new_page(viewport={'width':1440,'height':900})
               errors=[]
               page.on('pageerror',lambda e: errors.append(str(e)))
-              page.goto('http://127.0.0.1:8000/',timeout=120000)
+              page.goto('http://127.0.0.1:8001/',timeout=120000)
               page.get_by_text('Factory playback · solver-driven',exact=True).wait_for(timeout=120000)
               page.get_by_text('Custom Order Studio',exact=False).first.click()
               page.get_by_role('button',name='Run custom optimization').click()
