@@ -1,0 +1,1029 @@
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Tooltip,
+  Cell,
+} from "recharts";
+import {
+  Activity,
+  Factory,
+  Gauge,
+  Zap,
+  IndianRupee,
+  Clock3,
+  AlertTriangle,
+  RefreshCw,
+  CheckCircle2,
+  CircleDot,
+  Cpu,
+  CalendarDays,
+  ChevronRight,
+  TrendingDown,
+  Timer,
+  Wrench,
+} from "lucide-react";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
+const MACHINE_COLORS = {
+  "CNC-01": "#b07be8",
+  "CNC-02": "#16a085",
+  "CNC-03": "#5b8def",
+};
+
+const CHART_COLORS = ["#648df0", "#20a58b", "#a77be6"];
+
+const money = (value) =>
+  `₹${Number(value || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
+  })}`;
+
+function Metric({ icon: Icon, label, value, sub }) {
+  return (
+    <div className="metric">
+      <div className="metric-top">
+        <span>{label}</span>
+        <Icon size={17} />
+      </div>
+      <strong>{value}</strong>
+      <small>{sub}</small>
+    </div>
+  );
+}
+
+function Gantt({ items, failed = false }) {
+  console.log("GANTT RECEIVED:", items);
+  const latestFinish = Math.max(
+    0,
+    ...items.map((item) => Number(item.end) || 0)
+  );
+
+  const minimumHorizon = failed ? 300 : 200;
+  const max = Math.max(
+    minimumHorizon,
+    Math.ceil(latestFinish / 30) * 30
+  );
+
+  const ticks = Array.from(
+    { length: Math.floor(max / 30) + 1 },
+    (_, index) => index * 30
+  );
+
+  const machines = ["CNC-01", "CNC-02", "CNC-03"];
+
+  return (
+    <div className="gantt">
+      <div className="gantt-axis">
+        <span>Machine / Time</span>
+        <div>
+          {ticks.map((tick) => (
+            <span key={tick}>{tick}</span>
+          ))}
+        </div>
+      </div>
+
+      {machines.map((machine) => (
+        <div className="gantt-row" key={machine}>
+          <div className="machine-label">
+            <b>{machine}</b>
+            {failed && machine === "CNC-03" && <em>FAILED</em>}
+          </div>
+
+          <div className="track">
+            {ticks.map((tick) => (
+              <i
+                key={tick}
+                style={{ left: `${(tick / max) * 100}%` }}
+              />
+            ))}
+
+            {failed && machine === "CNC-03" && (
+              <div
+                className="failure-zone"
+                style={{
+                  left: `${(50 / max) * 100}%`,
+                  width: `${((max - 50) / max) * 100}%`,
+                }}
+              >
+                Machine unavailable
+              </div>
+            )}
+
+            {items
+              .filter((item) => item.machine === machine)
+              .map((item, index) => (
+                <div
+                  key={`${item.job}-${index}`}
+                  className="task"
+                  title={`${item.job}: ${item.start}–${item.end} min`}
+                  style={{
+                    left: `${(item.start / max) * 100}%`,
+                    width: `${((item.end - item.start) / max) * 100}%`,
+                    background:
+                      item.color ||
+                      MACHINE_COLORS[item.machine] ||
+                      "#888888",
+                  }}
+                >
+                  {item.job}
+                </div>
+              ))}
+          </div>
+        </div>
+      ))}
+
+      <div className="axis-foot">
+        <span>Minutes from shift start</span>
+        <span>
+          {failed ? "Recovery schedule" : "Normal production schedule"} ·
+          Horizon: {max} min
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function EnergyChart({ data, total }) {
+  if (!data.length) {
+    return (
+      <div className="empty-chart">
+        <Zap size={22} />
+        <p>No energy distribution is available.</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="chart-wrap">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              dataKey="value"
+              nameKey="name"
+              innerRadius={58}
+              outerRadius={88}
+              paddingAngle={4}
+            >
+              {data.map((entry, index) => (
+                <Cell
+                  key={entry.name}
+                  fill={CHART_COLORS[index % CHART_COLORS.length]}
+                />
+              ))}
+            </Pie>
+            <Tooltip
+              formatter={(value) =>
+                `${Number(value).toFixed(2)} kWh`
+              }
+            />
+          </PieChart>
+        </ResponsiveContainer>
+
+        <div className="chart-center">
+          <b>{Number(total || 0).toFixed(2)}</b>
+          <small>kWh total</small>
+        </div>
+      </div>
+
+      <div className="energy-legend">
+        {data.map((entry, index) => (
+          <div key={entry.name}>
+            <span>
+              <i
+                style={{
+                  background:
+                    CHART_COLORS[index % CHART_COLORS.length],
+                }}
+              />
+              {entry.name}
+            </span>
+            <b>{Number(entry.value).toFixed(2)} kWh</b>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export default function App() {
+  const [scenario, setScenario] = useState("normal");
+  const [activePage, setActivePage] = useState("overview");
+  const [showExplanation, setShowExplanation] = useState(true);
+
+  const [apiData, setApiData] = useState(null);
+  const [apiLoading, setApiLoading] = useState(true);
+  const [apiError, setApiError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Fetch the schedule from FastAPI whenever the scenario changes.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchSchedule() {
+      setApiLoading(true);
+      setApiError("");
+      setApiData(null);
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/api/schedule?scenario=${scenario}`,
+          { signal: controller.signal }
+        );
+
+        let data;
+
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error(
+            `Unreadable backend response (HTTP ${response.status}).`
+          );
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            data?.detail ||
+              `API request failed with HTTP ${response.status}.`
+          );
+        }
+
+        console.log("SCENARIO REQUESTED:", scenario);
+        console.log("ACTUAL API RESPONSE:", data);
+        if (!Array.isArray(data.schedule)) {
+          throw new Error(
+            "The API response does not contain a valid schedule."
+          );
+        }
+
+        setApiData(data);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setApiError(
+            error.message ||
+              "Could not connect to the scheduling backend."
+          );
+          setApiData(null);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setApiLoading(false);
+        }
+      }
+    }
+
+    fetchSchedule();
+
+    return () => controller.abort();
+  }, [scenario, refreshKey]);
+
+  const isRecovery = scenario === "recovery";
+
+  // Convert backend response into the format used by the UI.
+  const jobs = useMemo(() => {
+    if (!apiData?.schedule) return [];
+
+    return apiData.schedule.map((row) => ({
+      job:
+        isRecovery && row.job === "JOB-01"
+          ? "JOB-01 (restart)"
+          : row.job,
+      machine: row.machine,
+      start: Number(row.start),
+      end: Number(row.end),
+      color: MACHINE_COLORS[row.machine] || "#888888",
+      duration: Number(
+        row.duration ?? Number(row.end) - Number(row.start)
+      ),
+      energy: Number(row.energy_kwh ?? 0),
+      cost: Number(row.cost_rupees ?? 0),
+    }));
+  }, [apiData, isRecovery]);
+
+  const energyData = useMemo(
+    () =>
+      (apiData?.energy_by_machine || []).map((item) => ({
+        name: item.name,
+        value: Number(item.value || 0),
+      })),
+    [apiData]
+  );
+
+  const energy = Number(apiData?.energy_kwh || 0);
+  // console.log("RECOVERY API DATA:", apiData);
+  // console.log("GANTT JOB DATA:", jobs);
+  const cost = Number(apiData?.cost_rupees || 0);
+  const makespan = Number(apiData?.makespan || 0);
+
+  const scheduledJobs = Number(
+    apiData?.scheduled_jobs ?? jobs.length
+  );
+
+  const solverStatus = apiData?.solver_status || "WAITING";
+
+  const summary = useMemo(() => {
+    if (isRecovery) {
+      return (
+        "The backend excludes CNC-03 and re-optimizes the remaining " +
+        "jobs from minute 90. JOB-01 is restarted on CNC-01, while " +
+        "the optimizer assigns the other remaining jobs to available machines."
+      );
+    }
+
+    return (
+      "The OR-Tools optimizer assigns eligible jobs to CNC machines " +
+      "while respecting modeled release times, deadlines, machine " +
+      "eligibility and machine non-overlap constraints."
+    );
+  }, [isRecovery]);
+
+  const pageTitles = {
+    overview: "Factory overview",
+    schedule: "Production schedule",
+    energy: "Energy analytics",
+    disruptions: "Disruption management",
+  };
+
+  const pageDescriptions = {
+    overview: "Production scheduling, energy cost and disruption response",
+    schedule: "Machine allocation, job sequencing and production timeline",
+    energy: "Operating energy and modeled electricity expenditure",
+    disruptions: "Machine failure status and revised production plan",
+  };
+
+  const showOverview = activePage === "overview";
+  const showSchedule =
+    activePage === "overview" || activePage === "schedule";
+  const showEnergy =
+    activePage === "overview" || activePage === "energy";
+  const showDisruptions =
+    activePage === "overview" || activePage === "disruptions";
+
+  function navigate(page) {
+    setActivePage(page);
+  }
+
+  function refreshSchedule() {
+    setRefreshKey((current) => current + 1);
+  }
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon">
+            <Factory size={22} />
+          </div>
+          <div>
+            <b>ShiftForge</b>
+            <small>AI PRODUCTION INTELLIGENCE</small>
+          </div>
+        </div>
+
+        <div className="side-label">WORKSPACE</div>
+
+        <button
+          className={`nav ${
+            activePage === "overview" ? "active" : ""
+          }`}
+          onClick={() => navigate("overview")}
+        >
+          <Gauge size={17} /> Overview
+        </button>
+
+        <button
+          className={`nav ${
+            activePage === "schedule" ? "active" : ""
+          }`}
+          onClick={() => navigate("schedule")}
+        >
+          <CalendarDays size={17} /> Production schedule
+        </button>
+
+        <button
+          className={`nav ${
+            activePage === "energy" ? "active" : ""
+          }`}
+          onClick={() => navigate("energy")}
+        >
+          <Zap size={17} /> Energy analytics
+        </button>
+
+        <button
+          className={`nav ${
+            activePage === "disruptions" ? "active" : ""
+          }`}
+          onClick={() => navigate("disruptions")}
+        >
+          <AlertTriangle size={17} /> Disruptions
+        </button>
+
+        <div className="sidebar-bottom">
+          <div
+            className={`live-dot ${
+              apiLoading
+                ? "connecting"
+                : apiError
+                  ? "offline"
+                  : ""
+            }`}
+          />
+          <span>Backend connection</span>
+          <small>
+            {apiLoading
+              ? "CONNECTING"
+              : apiError
+                ? "OFFLINE"
+                : "OR-TOOLS API"}
+          </small>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div>
+            <div className="eyebrow">
+              GOOD OMENS · CNC WORKSHOP
+            </div>
+            <h1>{pageTitles[activePage]}</h1>
+            <p>{pageDescriptions[activePage]}</p>
+          </div>
+
+          <div className="top-actions">
+            <span
+              className={`status-pill ${
+                apiLoading
+                  ? "loading"
+                  : apiError
+                    ? "offline"
+                    : "connected"
+              }`}
+            >
+              <span />
+              {apiLoading
+                ? "CONNECTING..."
+                : apiError
+                  ? "BACKEND OFFLINE"
+                  : "OPTIMIZER CONNECTED"}
+            </span>
+
+            <button
+              className="refresh-button"
+              onClick={refreshSchedule}
+              disabled={apiLoading}
+              title="Refresh schedule"
+              aria-label="Refresh schedule"
+            >
+              <RefreshCw size={16} />
+            </button>
+
+            <div className="avatar">GO</div>
+          </div>
+        </header>
+
+        {apiError && (
+          <div className="notice api-notice">
+            <AlertTriangle size={16} />
+            <span>
+              Backend connection failed: {apiError} Make sure FastAPI
+              is running on port 8000 and CORS allows the frontend.
+            </span>
+            <button
+              className="text-button"
+              onClick={refreshSchedule}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {apiLoading && (
+          <div className="notice api-notice">
+            <RefreshCw size={16} />
+            <span>
+              Fetching the optimized production schedule...
+            </span>
+          </div>
+        )}
+
+        {!apiLoading && !apiError && apiData && (
+          <div className="backend-meta">
+            <span>
+              <CheckCircle2 size={14} /> Backend response received
+            </span>
+            <span>Solver: {solverStatus}</span>
+            <span>
+              Scenario: {apiData.scenario || scenario}
+            </span>
+          </div>
+        )}
+
+        {(showOverview || activePage === "disruptions") && (
+          <section className="scenario-banner">
+            <div>
+              <div className="eyebrow">SCENARIO CONTROL</div>
+              <h2>
+                {isRecovery
+                  ? "Machine breakdown recovery"
+                  : "Normal production plan"}
+              </h2>
+              <p>
+                {isRecovery
+                  ? "CNC-03 failure at minute 50 · re-optimization at minute 90"
+                  : "Energy-cost-aware production schedule · all machines available"}
+              </p>
+            </div>
+
+            <div className="scenario-actions">
+              <button
+                className={
+                  scenario === "normal" ? "selected" : ""
+                }
+                onClick={() => setScenario("normal")}
+                disabled={apiLoading}
+              >
+                Normal operation
+              </button>
+
+              <button
+                className={
+                  scenario === "recovery" ? "selected" : ""
+                }
+                onClick={() => setScenario("recovery")}
+                disabled={apiLoading}
+              >
+                <RefreshCw size={14} /> Breakdown scenario
+              </button>
+            </div>
+          </section>
+        )}
+
+        {showOverview && (
+          <section className="metrics">
+            <Metric
+              icon={Activity}
+              label="Scheduled jobs"
+              value={
+                apiLoading
+                  ? "..."
+                  : apiError
+                    ? "—"
+                    : `${scheduledJobs} / ${scheduledJobs}`
+              }
+              sub={
+                isRecovery
+                  ? "Remaining jobs replanned"
+                  : "Jobs assigned by optimizer"
+              }
+            />
+
+            <Metric
+              icon={Clock3}
+              label="Makespan"
+              value={
+                apiLoading
+                  ? "..."
+                  : apiError
+                    ? "—"
+                    : `${makespan} min`
+              }
+              sub={
+                isRecovery
+                  ? "Recovery schedule"
+                  : "Normal schedule"
+              }
+            />
+
+            <Metric
+              icon={Zap}
+              label="Operating energy"
+              value={
+                apiLoading
+                  ? "..."
+                  : apiError
+                    ? "—"
+                    : `${energy.toFixed(2)} kWh`
+              }
+              sub={
+                isRecovery
+                  ? "Remaining jobs only"
+                  : "Scheduled jobs"
+              }
+            />
+
+            <Metric
+              icon={IndianRupee}
+              label="Electricity cost"
+              value={
+                apiLoading
+                  ? "..."
+                  : apiError
+                    ? "—"
+                    : money(cost)
+              }
+              sub="Illustrative tariff model"
+            />
+          </section>
+        )}
+
+        {showSchedule && (
+          <section className="panel">
+            <div className="panel-head">
+              <div>
+                <h3>Production schedule</h3>
+                <p>
+                  Machine allocation and job execution timeline
+                </p>
+              </div>
+
+              <span className="tag">
+                <CircleDot size={12} />{" "}
+                {isRecovery ? "RECOVERY PLAN" : "OPTIMIZED PLAN"}
+              </span>
+            </div>
+
+            {apiLoading ? (
+              <div className="panel-loading">
+                <RefreshCw size={20} />
+                <span>Loading schedule from optimizer...</span>
+              </div>
+            ) : apiError ? (
+              <div className="panel-loading error">
+                <AlertTriangle size={20} />
+                <span>
+                  Schedule unavailable. Check the backend connection.
+                </span>
+              </div>
+            ) : jobs.length ? (
+              <>
+                <Gantt items={jobs} failed={isRecovery} />
+
+                <div className="legend">
+                  <span>
+                    <i
+                      style={{
+                        background: MACHINE_COLORS["CNC-01"],
+                      }}
+                    />{" "}
+                    CNC-01
+                  </span>
+                  <span>
+                    <i
+                      style={{
+                        background: MACHINE_COLORS["CNC-02"],
+                      }}
+                    />{" "}
+                    CNC-02
+                  </span>
+                  <span>
+                    <i
+                      style={{
+                        background: MACHINE_COLORS["CNC-03"],
+                      }}
+                    />{" "}
+                    CNC-03
+                  </span>
+                  {isRecovery && (
+                    <span>
+                      <i style={{ background: "#e45d63" }} />{" "}
+                      Unavailable
+                    </span>
+                  )}
+                </div>
+
+                {activePage === "schedule" && (
+                  <div className="schedule-table-wrap">
+                    <h3>Assigned operations</h3>
+
+                    <table className="schedule-table">
+                      <thead>
+                        <tr>
+                          <th>Job</th>
+                          <th>Machine</th>
+                          <th>Start (min)</th>
+                          <th>Finish (min)</th>
+                          <th>Duration</th>
+                          <th>Energy</th>
+                          <th>Cost</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {jobs.map((job, index) => (
+                          <tr key={`${job.job}-${index}`}>
+                            <td>{job.job}</td>
+                            <td>{job.machine}</td>
+                            <td>{job.start}</td>
+                            <td>{job.end}</td>
+                            <td>{job.duration} min</td>
+                            <td>
+                              {job.energy.toFixed(2)} kWh
+                            </td>
+                            <td>{money(job.cost)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="panel-loading">
+                <AlertTriangle size={20} />
+                <span>
+                  The optimizer returned no scheduled jobs.
+                </span>
+              </div>
+            )}
+          </section>
+        )}
+
+        {showEnergy && (
+          <div
+            className={
+              activePage === "energy"
+                ? "energy-page"
+                : "lower-grid"
+            }
+          >
+            <section className="panel">
+              <div className="panel-head">
+                <div>
+                  <h3>Energy distribution</h3>
+                  <p>
+                    Operating energy by machine, from the backend
+                  </p>
+                </div>
+                <Zap size={17} />
+              </div>
+
+              {apiLoading ? (
+                <div className="panel-loading">
+                  <RefreshCw size={20} />
+                  <span>Loading energy results...</span>
+                </div>
+              ) : apiError ? (
+                <div className="panel-loading error">
+                  <AlertTriangle size={20} />
+                  <span>Energy data unavailable.</span>
+                </div>
+              ) : (
+                <EnergyChart
+                  data={energyData}
+                  total={energy}
+                />
+              )}
+            </section>
+
+            {activePage === "energy" && (
+              <section className="panel energy-details">
+                <div className="panel-head">
+                  <div>
+                    <h3>Energy and cost summary</h3>
+                    <p>
+                      Calculated from operating-load and tariff
+                      assumptions
+                    </p>
+                  </div>
+                  <IndianRupee size={17} />
+                </div>
+
+                <div className="energy-kpis">
+                  <Metric
+                    icon={Zap}
+                    label="Scheduled operating energy"
+                    value={
+                      apiLoading
+                        ? "..."
+                        : apiError
+                          ? "—"
+                          : `${energy.toFixed(2)} kWh`
+                    }
+                    sub="Machine operating load only"
+                  />
+
+                  <Metric
+                    icon={IndianRupee}
+                    label="Modeled electricity cost"
+                    value={
+                      apiLoading
+                        ? "..."
+                        : apiError
+                          ? "—"
+                          : money(cost)
+                    }
+                    sub="Illustrative time-of-use tariffs"
+                  />
+                </div>
+
+                <div className="notice">
+                  <AlertTriangle size={16} />
+                  <span>
+                    Idle energy, auxiliary loads, setup energy and
+                    real utility tariff data are not included.
+                  </span>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {showDisruptions && (
+          <section className="panel">
+            <div className="panel-head">
+              <div>
+                <h3>Machine status</h3>
+                <p>Availability in the selected scenario</p>
+              </div>
+              <Cpu size={17} />
+            </div>
+
+            {["CNC-01", "CNC-02", "CNC-03"].map(
+              (machine, index) => {
+                const machineFailed =
+                  isRecovery && machine === "CNC-03";
+
+                const power = [12, 10, 14][index];
+
+                return (
+                  <div
+                    className="machine-status"
+                    key={machine}
+                  >
+                    <div className="machine-symbol">
+                      <Cpu size={18} />
+                    </div>
+
+                    <div className="machine-info">
+                      <b>{machine}</b>
+                      <small>
+                        {machineFailed
+                          ? "Unavailable after breakdown at minute 50"
+                          : `Available · ${power} kW`}
+                      </small>
+                    </div>
+
+                    <span
+                      className={`state ${
+                        machineFailed ? "down" : "up"
+                      }`}
+                    >
+                      {machineFailed
+                        ? "FAILED"
+                        : "AVAILABLE"}
+                    </span>
+                  </div>
+                );
+              }
+            )}
+
+            <div className="notice">
+              <AlertTriangle size={16} />
+              <span>
+                {isRecovery
+                  ? "CNC-03 is excluded from recovery optimization. JOB-01 restarts from the beginning; the interrupted first attempt is not included in displayed recovery energy and cost."
+                  : "No active machine disruptions in this scenario. Select Breakdown scenario to fetch the recovery schedule."}
+              </span>
+            </div>
+
+            {isRecovery && (
+              <div className="recovery-summary">
+                <div>
+                  <Wrench size={16} />
+                  <span>Failure detected</span>
+                  <b>Minute 50</b>
+                </div>
+
+                <div>
+                  <RefreshCw size={16} />
+                  <span>Re-optimization</span>
+                  <b>Minute 90</b>
+                </div>
+
+                <div>
+                  <Timer size={16} />
+                  <span>Revised makespan</span>
+                  <b>
+                    {apiLoading || apiError
+                      ? "—"
+                      : `${makespan} minutes`}
+                  </b>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {showDisruptions && (
+          <section className="panel recommendation">
+            <div className="recommend-icon">
+              <CheckCircle2 size={20} />
+            </div>
+
+            <div className="recommend-content">
+              <div className="eyebrow">
+                SCHEDULER EXPLANATION
+              </div>
+
+              <h3>
+                {apiLoading
+                  ? "Generating production plan..."
+                  : apiError
+                    ? "Plan unavailable"
+                    : isRecovery
+                      ? "Recovery plan generated"
+                      : "Production plan generated"}
+              </h3>
+
+              <p>{summary}</p>
+
+              {showExplanation && (
+                <div className="explain-detail">
+                  {isRecovery
+                    ? "Recovery assumptions: CNC-03 remains unavailable; JOB-01 restarts from the beginning; the optimizer is allowed to relax due dates during recovery. Displayed recovery energy and cost exclude the interrupted first attempt on CNC-03."
+                    : "Optimization model: minimize modeled electricity cost, then makespan. Constraints include machine eligibility, one job per machine at a time, release times and job deadlines. Tariff and machine-power values are illustrative prototype inputs."}
+                </div>
+              )}
+            </div>
+
+            <button
+              className="text-button"
+              onClick={() =>
+                setShowExplanation((value) => !value)
+              }
+            >
+              {showExplanation ? "Hide details" : "Show details"}{" "}
+              <ChevronRight size={14} />
+            </button>
+          </section>
+        )}
+
+        {activePage === "overview" && (
+          <section className="panel comparison-panel">
+            <div className="panel-head">
+              <div>
+                <h3>Current optimizer result</h3>
+                <p>
+                  Values are taken from the selected backend scenario
+                </p>
+              </div>
+              <TrendingDown size={17} />
+            </div>
+
+            <div className="scenario-compare">
+              <div>
+                <span>Selected scenario</span>
+                <b>
+                  {apiLoading
+                    ? "Loading..."
+                    : apiError
+                      ? "Unavailable"
+                      : `${makespan} min`}
+                </b>
+                <small>
+                  {isRecovery
+                    ? "Breakdown recovery"
+                    : "Normal operation"}
+                </small>
+              </div>
+
+              <div>
+                <span>Optimizer status</span>
+                <b>
+                  {apiLoading
+                    ? "..."
+                    : apiError
+                      ? "ERROR"
+                      : solverStatus}
+                </b>
+                <small>
+                  {apiError
+                    ? "Check FastAPI terminal"
+                    : "Status returned by OR-Tools"}
+                </small>
+              </div>
+            </div>
+
+            <p className="small-note">
+              Normal and recovery scenarios schedule different sets
+              of work. Their energy and cost totals should not be
+              interpreted as a like-for-like efficiency comparison.
+              Current inputs are synthetic prototype data, not live
+              factory telemetry.
+            </p>
+          </section>
+        )}
+
+        <footer>
+          ShiftForge AI · Good Omens · Optimizer-connected prototype ·
+          Synthetic scenario data, not live factory telemetry.
+        </footer>
+      </main>
+    </div>
+  );
+}
