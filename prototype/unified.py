@@ -51,13 +51,16 @@ def page(form=None):
             result='<p role="alert">'+escape(str(exc))+'</p>'
     metrics='<table><tr><th>Holdout simulation</th><th>Nominal</th><th>Risk-aware</th></tr>'+''.join(f'<tr><td>{label}</td><td>{a*scale:.2f}</td><td>{b*scale:.2f}</td></tr>' for label,a,b,scale in zip(('Cost (INR)','Tardiness (min)','All on time (%)'),base_stats,risk_stats,(1,1,100)))+'</table>'
     fields=''.join(f'<label>{label}<input type="number" name="{k}" value="{escape(values[k])}" required></label>' for k,label in [('machine','Machine (1–3)'),('start','Outage start (min)'),('duration','Outage duration (min)')])
-    def gantt(rows):
-        horizon=max(r[3] for r in rows)
+    def gantt(rows,horizon=None):
+        horizon=horizon or max(r[3] for r in rows)
         lanes=[]
         for machine in range(d.shape[1]):
             bars=''.join(f'<span class="job j{j%6}" style="left:{100*s/horizon:.3f}%;width:{100*(b-s)/horizon:.3f}%" title="J{j+1}: {5*s}–{5*b} min">J{j+1}</span>' for j,k,s,b,*_ in rows if k==machine)
             lanes.append(f'<div class="lane"><b>M{machine+1}</b><div class="track">{bars}</div></div>')
         return ''.join(lanes)+f'<small>0 — {5*horizon} min</small>'
+    if form is not None and result.startswith('<h2>Recovered schedule</h2>'):
+        horizon=max(max(r[3] for r in chosen),max(r[3] for r in out))
+        result+='<div class="comparison"><div class="chart"><h3>Before outage</h3>'+gantt(chosen,horizon)+'</div><div class="chart"><h3>After recovery</h3>'+gantt(out,horizon)+'</div></div><p>Both timelines share the same time scale. Review revised assignments before execution.</p>'
     def playback(rows):
         import json
         data=json.dumps([[int(j)+1,int(k)+1,int(s)*5,int(b)*5] for j,k,s,b,*_ in rows])
