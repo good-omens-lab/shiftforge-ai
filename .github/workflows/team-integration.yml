@@ -1,0 +1,53 @@
+name: Team integration
+on:
+  push:
+    branches: [integration/team-unified]
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r backend/requirements.txt
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: python -m unittest discover -s . -p 'test*.py'
+        working-directory: prototype
+      - name: Test combined API
+        run: |
+          cd backend
+          python -m uvicorn api:app --host 127.0.0.1 --port 8000 > /tmp/shiftforge.log 2>&1 &
+          trap 'cat /tmp/shiftforge.log' EXIT
+          python - <<'PY'
+          import json, time, urllib.request
+          def get(path):
+              with urllib.request.urlopen('http://127.0.0.1:8000'+path,timeout=120) as r:
+                  return json.load(r)
+          for i in range(60):
+              try:
+                  assert get('/api/health')['status']=='ok'
+                  break
+              except OSError:
+                  time.sleep(1)
+          else:
+              raise RuntimeError('API did not start')
+          b=get('/api/v1/benchmark')
+          assert b['synthetic'] and b['holdout']['scenarios']==500
+          assert abs(b['schedules']['fifo']['metrics']['cost_inr']-33.68)<.01
+          assert abs(b['schedules']['nominal']['metrics']['cost_inr']-30.41)<.01
+          for scenario,count in [('normal',5),('recovery',3)]:
+              r=get('/api/schedule?scenario='+scenario)
+              assert r['synthetic'] and len(r['schedule'])==count
+              assert len({j['job'] for j in r['schedule']})==count
+              for machine in {j['machine'] for j in r['schedule']}:
+                  rows=sorted((j['start'],j['end']) for j in r['schedule'] if j['machine']==machine)
+                  assert all(a[1]<=b[0] for a,b in zip(rows,rows[1:]))
+              if scenario=='recovery':
+                  assert all(j['machine']!='CNC-03' for j in r['schedule'])
+          PY
