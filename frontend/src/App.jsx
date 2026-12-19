@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+  import.meta.env.VITE_API_URL || "";
 
 const MACHINE_COLORS = {
   "CNC-01": "#b07be8",
@@ -209,6 +209,13 @@ function EnergyChart({ data, total }) {
       </div>
     </>
   );
+}
+
+function MLBenchmark() {
+  const [data,setData]=useState(null);
+  const [error,setError]=useState("");
+  useEffect(()=>{const controller=new AbortController();fetch(API_BASE_URL+"/api/v1/benchmark",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("Benchmark unavailable");return r.json()}).then(setData).catch(e=>{if(e.name!=="AbortError")setError(e.message)});return ()=>controller.abort()},[]);
+  return <section className="metric" style={{margin:"16px 0"}}><h2>ML &amp; uncertainty intelligence</h2><p>Separate synthetic six-job benchmark; not directly comparable with the five-job CNC scenario.</p>{error?<p role="alert">{error}</p>:!data?<p>Computing benchmark…</p>:<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{Object.entries(data.schedules).map(([name,s])=><div className="metric" key={name}><b>{name.replaceAll("_"," ")}</b><strong>{money(s.metrics.cost_inr)}</strong><small>{s.metrics.energy_kwh.toFixed(3)} kWh · {s.metrics.makespan_min} min</small></div>)}</div><p>500 synthetic holdout scenarios: mean tardiness {data.holdout.nominal.mean_tardiness_min.toFixed(2)} → {data.holdout.risk_aware.mean_tardiness_min.toFixed(2)} min.</p></>}</section>
 }
 
 export default function App() {
@@ -445,6 +452,7 @@ export default function App() {
       </aside>
 
       <main className="main">
+        <MLBenchmark />
         <header className="topbar">
           <div>
             <div className="eyebrow">
