@@ -211,6 +211,13 @@ function EnergyChart({ data, total }) {
   );
 }
 
+function SustainabilityCenter({schedules}){
+ const [factor,F]=useState("0.7");
+ const f=Number(factor), valid=factor!==""&&Number.isFinite(f)&&f>=0&&f<=2;
+ const base=schedules.fifo.metrics.energy_kwh;
+ return <section style={{marginTop:20}}><h3>Sustainability Center</h3><p>Processing electricity only. Emissions are hypothetical estimates, not measured plant emissions.</p><label>Assumed grid intensity (kg CO₂e/kWh) <input type="number" min="0" max="2" step="0.01" value={factor} onChange={e=>F(e.target.value)}/></label><div style={{overflowX:"auto"}}><table><thead><tr><th>Strategy</th><th>Energy (kWh)</th><th>Energy reduction vs FIFO</th><th>Estimated kg CO₂e</th></tr></thead><tbody>{Object.entries(schedules).map(([k,s])=>{const e=s.metrics.energy_kwh;return <tr key={k}><td>{k.replaceAll("_"," ")}</td><td>{e.toFixed(3)}</td><td>{base>0?((base-e)/base*100).toFixed(2)+"%":"—"}</td><td>{valid?(e*f).toFixed(3):"—"}</td></tr>})}</tbody></table></div>{!valid&&<p role="alert">Enter a factor between 0 and 2.</p>}<small>Default 0.7 is illustrative, not an official grid factor. Constant intensity does not model hourly carbon variation or carbon-aware optimization.</small></section>
+}
+
 function FactoryPlayback({schedules}){
  const [strategy,setStrategy]=useState("nominal"),[time,setTime]=useState(0),[playing,setPlaying]=useState(false);
  const rows=schedules[strategy].jobs, cap=schedules[strategy].metrics.makespan_min;
@@ -223,7 +230,7 @@ function MLBenchmark() {
   const [data,setData]=useState(null);
   const [error,setError]=useState("");
   useEffect(()=>{const controller=new AbortController();fetch(API_BASE_URL+"/api/v1/benchmark",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("Benchmark unavailable");return r.json()}).then(setData).catch(e=>{if(e.name!=="AbortError")setError(e.message)});return ()=>controller.abort()},[]);
-  return <section className="metric" style={{margin:"16px 0"}}><h2>ML &amp; uncertainty intelligence</h2><p>Separate synthetic six-job benchmark; not directly comparable with the five-job CNC scenario.</p>{error?<p role="alert">{error}</p>:!data?<p>Computing benchmark…</p>:<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{Object.entries(data.schedules).map(([name,s])=><div className="metric" key={name}><b>{name.replaceAll("_"," ")}</b><strong>{money(s.metrics.cost_inr)}</strong><small>{s.metrics.energy_kwh.toFixed(3)} kWh · {s.metrics.makespan_min} min</small></div>)}</div><p>500 synthetic holdout scenarios: mean tardiness {data.holdout.nominal.mean_tardiness_min.toFixed(2)} → {data.holdout.risk_aware.mean_tardiness_min.toFixed(2)} min.</p><FactoryPlayback schedules={data.schedules}/></>}</section>
+  return <section className="metric" style={{margin:"16px 0"}}><h2>ML &amp; uncertainty intelligence</h2><p>Separate synthetic six-job benchmark; not directly comparable with the five-job CNC scenario.</p>{error?<p role="alert">{error}</p>:!data?<p>Computing benchmark…</p>:<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12}}>{Object.entries(data.schedules).map(([name,s])=><div className="metric" key={name}><b>{name.replaceAll("_"," ")}</b><strong>{money(s.metrics.cost_inr)}</strong><small>{s.metrics.energy_kwh.toFixed(3)} kWh · {s.metrics.makespan_min} min</small></div>)}</div><p>500 synthetic holdout scenarios: mean tardiness {data.holdout.nominal.mean_tardiness_min.toFixed(2)} → {data.holdout.risk_aware.mean_tardiness_min.toFixed(2)} min.</p><FactoryPlayback schedules={data.schedules}/><SustainabilityCenter schedules={data.schedules}/></>}</section>
 }
 
 function OrderStudio(){
