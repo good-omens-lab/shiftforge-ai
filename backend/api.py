@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prototype'))
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from optimizer import MACHINES, JOBS, optimize_schedule, calculate_energy_cost
@@ -105,9 +107,10 @@ def create_response(result, scenario):
 
 @app.get("/")
 def home():
-    return {
-        "message": "ShiftForge AI API is running"
-    }
+    index = Path(__file__).resolve().parents[1] / "frontend" / "dist" / "index.html"
+    if index.is_file():
+        return FileResponse(index)
+    return {"message": "ShiftForge AI API is running"}
 
 
 @app.get("/api/health")
@@ -171,3 +174,8 @@ def ml_benchmark():
     def stats(s):
         return {"cost_inr": float(s[0]), "mean_tardiness_min": float(s[1]), "all_on_time_fraction": float(s[2])}
     return {"schema_version": "1.0", "scenario": "synthetic-six-job", "synthetic": True, "schedules": {name: pack(rows) for name,rows in (("fifo",fifo),("nominal",nominal),("risk_aware",risk))}, "holdout": {"scenarios": 500, "nominal": stats(ns), "risk_aware": stats(rs)}}
+
+
+_dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+if _dist.is_dir():
+    app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="frontend-assets")
