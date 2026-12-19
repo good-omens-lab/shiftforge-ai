@@ -1,0 +1,1105 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+/* =========================================
+   1. GLOBAL
+========================================= */
+
+:root {
+    font-family: 'DM Sans', sans-serif;
+    color: #e9eef7;
+    background: #0d1420;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+
+    --bg: #0d1420;
+    --sidebar: #101a29;
+    --panel: #131f2e;
+    --border: #27384d;
+    --muted: #8295ad;
+    --text: #e9eef7;
+    --blue: #80a9e8;
+    --green: #36c995;
+    --red: #ff858b;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    overflow-x: hidden;
+}
+
+body {
+    min-width: 320px;
+    background: var(--bg);
+}
+
+button {
+    font-family: inherit;
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* =========================================
+   2. APPLICATION LAYOUT
+========================================= */
+
+.app-shell {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    overflow-x: clip;
+}
+
+.sidebar {
+    flex: 0 0 245px;
+    width: 245px;
+    min-width: 245px;
+    background: var(--sidebar);
+    border-right: 1px solid #263449;
+    padding: 27px 17px;
+    display: flex;
+    flex-direction: column;
+}
+
+.main {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 30px 35px 20px;
+}
+
+/* =========================================
+   3. SIDEBAR AND BRAND
+========================================= */
+
+.brand {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    padding: 0 7px 38px;
+}
+
+.brand-icon {
+    width: 39px;
+    height: 39px;
+    min-width: 39px;
+    border-radius: 11px;
+    background: #1b3451;
+    color: #76a8ff;
+    display: grid;
+    place-items: center;
+}
+
+.brand b {
+    font: 800 18px Manrope, sans-serif;
+}
+
+.brand small {
+    display: block;
+    color: #7f91a9;
+    font-size: 8px;
+    letter-spacing: 1.2px;
+    margin-top: 3px;
+}
+
+.side-label,
+.eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.side-label {
+    padding: 0 10px 12px;
+}
+
+.nav {
+    width: 100%;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #9cacc1;
+    font-size: 13px;
+    text-align: left;
+    margin: 2px 0;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.nav:hover,
+.nav.active {
+    background: #1b2d43;
+    color: #eaf2ff;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    border: 1px solid #2a3a4e;
+    border-radius: 9px;
+    padding: 13px 10px;
+    font-size: 11px;
+    color: #b4c2d4;
+    display: grid;
+    grid-template-columns: 10px 1fr;
+    align-items: center;
+    gap: 6px;
+}
+
+.sidebar-bottom small {
+    grid-column: 2;
+    color: #72869f;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.live-dot,
+.status-pill>span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+    box-shadow: 0 0 10px var(--green);
+}
+
+.live-dot.connecting,
+.status-pill.loading>span {
+    background: #e9b65b;
+    box-shadow: 0 0 10px #e9b65b;
+}
+
+.live-dot.offline,
+.status-pill.offline>span {
+    background: var(--red);
+    box-shadow: 0 0 10px var(--red);
+}
+
+/* =========================================
+   4. TOP HEADER
+========================================= */
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 25px;
+}
+
+.topbar h1 {
+    font: 800 27px Manrope, sans-serif;
+    margin: 6px 0 3px;
+}
+
+.topbar p,
+.scenario-banner p,
+.panel-head p {
+    font-size: 12px;
+    color: #8fa0b6;
+    margin: 0;
+}
+
+.top-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.status-pill,
+.tag {
+    font-size: 9px;
+    letter-spacing: 1px;
+    border: 1px solid #2c4651;
+    color: #75d7b2;
+    border-radius: 20px;
+    padding: 7px 10px;
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.status-pill.loading {
+    color: #e9b65b;
+    border-color: #695532;
+}
+
+.status-pill.offline {
+    color: var(--red);
+    border-color: #694047;
+}
+
+.status-pill.connected {
+    color: #75d7b2;
+}
+
+.avatar {
+    height: 34px;
+    width: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #293c57;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.refresh-button {
+    height: 34px;
+    width: 34px;
+    border: 1px solid #344960;
+    border-radius: 8px;
+    background: #18283a;
+    color: #a9c7f4;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.refresh-button:hover:not(:disabled) {
+    background: #254c69;
+}
+
+/* =========================================
+   5. BACKEND CONNECTION
+========================================= */
+
+.backend-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px 0 16px;
+    font-size: 12px;
+    color: #94a9c2;
+}
+
+.backend-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.backend-meta svg {
+    color: var(--green);
+}
+
+.api-notice {
+    margin: 0 0 15px;
+    background: #2b2529;
+    border: 1px solid #574047;
+    color: #e9a0a2;
+}
+
+.api-notice .text-button {
+    margin-left: auto;
+}
+
+/* =========================================
+   6. SCENARIO CONTROL
+========================================= */
+
+.scenario-banner {
+    border: 1px solid #2a3e58;
+    border-radius: 13px;
+    padding: 19px 21px;
+    background: linear-gradient(105deg,
+            #17283c,
+            #142235 70%,
+            #182c3d);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 17px;
+}
+
+.scenario-banner h2 {
+    font: 700 17px Manrope, sans-serif;
+    margin: 6px 0;
+}
+
+.scenario-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.scenario-actions button {
+    background: #18283a;
+    border: 1px solid #344960;
+    color: #afbdd0;
+    border-radius: 7px;
+    padding: 9px 12px;
+    font: 600 11px 'DM Sans', sans-serif;
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.scenario-actions button:hover:not(:disabled) {
+    background: #223d58;
+}
+
+.scenario-actions button.selected {
+    background: #254c69;
+    border-color: #4d8fba;
+    color: #f0f8ff;
+}
+
+/* =========================================
+   7. METRIC CARDS
+========================================= */
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+    margin-bottom: 17px;
+}
+
+.metric {
+    min-width: 0;
+    padding: 15px 17px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    overflow-wrap: anywhere;
+}
+
+.metric-top {
+    display: flex;
+    justify-content: space-between;
+    color: #8fa1b7;
+    font-size: 11px;
+}
+
+.metric-top svg {
+    color: var(--blue);
+}
+
+.metric strong {
+    font: 800 24px Manrope, sans-serif;
+    display: block;
+    margin: 10px 0 3px;
+}
+
+.metric small {
+    color: #788ca5;
+    font-size: 10px;
+}
+
+/* =========================================
+   8. PANELS
+========================================= */
+
+.panel {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 18px 19px;
+    margin-bottom: 15px;
+}
+
+.panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.panel-head h3,
+.recommendation h3 {
+    font: 700 14px Manrope, sans-serif;
+    margin: 0 0 5px;
+}
+
+.panel-head p {
+    font-size: 10px;
+}
+
+.tag {
+    font-size: 8px;
+    padding: 6px 9px;
+    color: #9bc0ff;
+    border-color: #344b68;
+}
+
+/* =========================================
+   9. PRODUCTION GANTT CHART
+========================================= */
+
+.gantt {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: 3px;
+}
+
+.gantt-axis,
+.gantt-row {
+    display: grid;
+    grid-template-columns: 105px minmax(600px, 1fr);
+    gap: 10px;
+}
+
+.gantt-axis {
+    font-size: 9px;
+    color: #71859e;
+    margin-bottom: 8px;
+}
+
+.gantt-axis>div {
+    display: flex;
+    justify-content: space-between;
+}
+
+.gantt-row {
+    height: 42px;
+    align-items: center;
+    border-top: 1px solid #223146;
+}
+
+.machine-label {
+    font-size: 10px;
+    color: #c0cede;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.machine-label em {
+    font-size: 7px;
+    color: #ff9b9e;
+    font-style: normal;
+}
+
+.track {
+    height: 29px;
+    position: relative;
+    background: #101a27;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.track>i {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-left: 1px dashed #304157;
+    pointer-events: none;
+}
+
+.task {
+    position: absolute;
+    top: 4px;
+    height: 21px;
+    border-radius: 4px;
+    padding: 4px 5px;
+    color: #08131e;
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 2;
+}
+
+.failure-zone {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    background: repeating-linear-gradient(135deg,
+            rgba(225, 82, 93, 0.18),
+            rgba(225, 82, 93, 0.18) 5px,
+            rgba(225, 82, 93, 0.06) 5px,
+            rgba(225, 82, 93, 0.06) 10px);
+    color: #e98d93;
+    font-size: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.axis-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: #667c96;
+    font-size: 9px;
+    margin: 7px 0 0 115px;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 17px;
+    margin: 16px 0 0 115px;
+    color: #91a2b7;
+    font-size: 9px;
+}
+
+.legend span,
+.energy-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend i,
+.energy-legend i {
+    height: 8px;
+    width: 8px;
+    border-radius: 2px;
+    display: inline-block;
+}
+
+/* =========================================
+   10. SCHEDULE TABLE
+========================================= */
+
+.schedule-table-wrap {
+    width: 100%;
+    margin-top: 25px;
+    overflow-x: auto;
+}
+
+.schedule-table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    font-size: 11px;
+    margin-top: 12px;
+}
+
+.schedule-table th,
+.schedule-table td {
+    padding: 12px;
+    border-bottom: 1px solid #27384d;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.schedule-table th {
+    color: #8295ad;
+    font-weight: 600;
+    background: #172536;
+}
+
+.schedule-table td {
+    color: #cbd6e5;
+}
+
+.schedule-table tbody tr:hover {
+    background: #192a3d;
+}
+
+/* =========================================
+   11. ENERGY ANALYTICS
+========================================= */
+
+.lower-grid,
+.energy-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    min-width: 0;
+    width: 100%;
+}
+
+.lower-grid .panel {
+    min-height: 260px;
+}
+
+.chart-wrap {
+    height: 145px;
+    position: relative;
+    min-width: 0;
+}
+
+.chart-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+}
+
+.chart-center b {
+    display: block;
+    font: 800 20px Manrope, sans-serif;
+}
+
+.chart-center small {
+    font-size: 9px;
+    color: #8295ad;
+}
+
+.energy-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 17px;
+    margin-top: 3px;
+}
+
+.energy-legend div {
+    font-size: 9px;
+    color: #90a2b8;
+}
+
+.energy-legend b {
+    display: block;
+    margin: 5px 0 0 14px;
+    color: #dbe4f0;
+    font-size: 10px;
+}
+
+.energy-kpis {
+    display: grid;
+    gap: 12px;
+}
+
+.empty-chart {
+    min-height: 145px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.energy-details .notice {
+    margin-top: 15px;
+}
+
+/* =========================================
+   12. MACHINE STATUS
+========================================= */
+
+.machine-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #253448;
+}
+
+.machine-symbol {
+    height: 32px;
+    width: 32px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: #1d3045;
+    color: #8eafe5;
+    display: grid;
+    place-items: center;
+}
+
+.machine-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.machine-info b {
+    font-size: 11px;
+    display: block;
+}
+
+.machine-info small {
+    font-size: 9px;
+    color: #8193aa;
+}
+
+.state {
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    white-space: nowrap;
+}
+
+.state.up {
+    color: #59d3a6;
+}
+
+.state.down {
+    color: #ff858b;
+}
+
+/* =========================================
+   13. NOTICES AND LOADING STATES
+========================================= */
+
+.notice {
+    margin-top: 13px;
+    background: #2b2529;
+    border: 1px solid #574047;
+    border-radius: 7px;
+    padding: 9px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #e9a0a2;
+    font-size: 9px;
+    line-height: 1.5;
+}
+
+.panel-loading {
+    min-height: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #8fa5c0;
+    font-size: 11px;
+}
+
+.panel-loading svg {
+    color: #80a9e8;
+}
+
+.panel-loading.error {
+    color: #e9a0a2;
+}
+
+.panel-loading.error svg {
+    color: var(--red);
+}
+
+/* =========================================
+   14. RECOVERY SUMMARY
+========================================= */
+
+.recovery-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.recovery-summary>div {
+    display: grid;
+    gap: 8px;
+    font-size: 11px;
+    background: #1a293b;
+    border: 1px solid #304157;
+    border-radius: 8px;
+    padding: 13px;
+}
+
+.recovery-summary svg {
+    color: #8eb5f3;
+}
+
+.recovery-summary b {
+    display: block;
+    color: #eaf2ff;
+}
+
+/* =========================================
+   15. SCHEDULER EXPLANATION
+========================================= */
+
+.recommendation {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+}
+
+.recommend-icon {
+    background: #1a3a35;
+    color: #58d2a8;
+    border-radius: 9px;
+    padding: 9px;
+    flex-shrink: 0;
+}
+
+.recommend-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.recommendation p {
+    font-size: 11px;
+    color: #a5b4c7;
+    margin: 0 0 8px;
+    line-height: 1.5;
+}
+
+.explain-detail {
+    font-size: 10px;
+    color: #8194aa;
+    line-height: 1.5;
+}
+
+.text-button {
+    background: none;
+    border: 0;
+    color: #8eb5f3;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.text-button:hover {
+    color: #c1d8ff;
+}
+
+/* =========================================
+   16. SCENARIO COMPARISON
+========================================= */
+
+.comparison-panel {
+    margin-top: 15px;
+}
+
+.scenario-compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.scenario-compare>div {
+    background: #1a293b;
+    border: 1px solid #304157;
+    border-radius: 8px;
+    padding: 13px;
+}
+
+.scenario-compare span,
+.scenario-compare small {
+    display: block;
+    color: #9aabc0;
+    font-size: 10px;
+    margin-bottom: 7px;
+}
+
+.scenario-compare b {
+    display: block;
+    color: #eaf2ff;
+    margin-bottom: 5px;
+}
+
+.small-note {
+    color: #8295ad;
+    font-size: 10px;
+    line-height: 1.5;
+    margin-top: 15px;
+}
+
+/* =========================================
+   17. FOOTER
+========================================= */
+
+footer {
+    text-align: center;
+    color: #5f738d;
+    font-size: 9px;
+    line-height: 1.5;
+    padding: 10px 0 15px;
+}
+
+/* =========================================
+   18. TABLET RESPONSIVENESS
+========================================= */
+
+@media (max-width: 1100px) {
+    .sidebar {
+        flex-basis: 210px;
+        width: 210px;
+        min-width: 210px;
+    }
+
+    .main {
+        padding: 24px 20px;
+    }
+
+    .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .lower-grid,
+    .energy-page {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================
+   19. MOBILE RESPONSIVENESS
+========================================= */
+
+@media (max-width: 700px) {
+    .sidebar {
+        flex-basis: 65px;
+        width: 65px;
+        min-width: 65px;
+        padding: 20px 8px;
+    }
+
+    .brand {
+        padding: 0 3px 35px;
+    }
+
+    .brand>div+div,
+    .side-label {
+        display: none;
+    }
+
+    .brand-icon {
+        min-width: 39px;
+    }
+
+    .nav {
+        justify-content: center;
+        padding: 0;
+        font-size: 0;
+    }
+
+    .nav svg {
+        flex-shrink: 0;
+    }
+
+    .sidebar-bottom {
+        display: none;
+    }
+
+    .main {
+        padding: 18px 12px;
+    }
+
+    .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .topbar h1 {
+        font-size: 22px;
+    }
+
+    .top-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .scenario-banner {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .scenario-actions {
+        width: 100%;
+    }
+
+    .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .metric {
+        padding: 12px;
+    }
+
+    .metric strong {
+        font-size: 20px;
+    }
+
+    .panel {
+        padding: 14px 11px;
+    }
+
+    .gantt-axis,
+    .gantt-row {
+        grid-template-columns: 76px minmax(600px, 1fr);
+        gap: 5px;
+    }
+
+    .axis-foot,
+    .legend {
+        margin-left: 81px;
+    }
+
+    .task {
+        font-size: 8px;
+        padding: 5px 3px;
+    }
+
+    .failure-zone {
+        font-size: 8px;
+    }
+
+    .energy-legend {
+        gap: 8px;
+    }
+
+    .energy-legend div {
+        font-size: 8px;
+    }
+
+    .recovery-summary,
+    .scenario-compare {
+        grid-template-columns: 1fr;
+    }
+
+    .recommendation {
+        flex-wrap: wrap;
+    }
+
+    .recommend-content {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .schedule-table {
+        min-width: 650px;
+    }
+}
+
+@media (max-width: 420px) {
+    .metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .status-pill {
+        font-size: 8px;
+    }
+
+    .scenario-actions button {
+        font-size: 10px;
+        padding: 8px;
+    }
+}
