@@ -55,3 +55,10 @@ All synthetic; supplied verified reference figures for revision `f42e8fc`: FIFO 
 
 ## Reproduction evidence — 19 December 2026
 [CI run 50464390550](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50464390550) on commit `38fa3bdb022edaf1d6a10fc6173e54fdb35916db` passed 21 tests in 1.098 s and reproduced FIFO INR 33.6805 and MILP INR 30.4142, energy 4.1068 and 3.8668 kWh respectively, both 40 min and zero tardiness. Synthetic only. The separate `prototype/verify_reproduction.py` gate was not invoked by this run; its execution remains pending. Alternative local environment discrepancies have not been causally isolated.
+
+## Unified release — December 19, 2026
+
+Render reports revision `d1909b7` live. The seven modules include custom deterministic MILP orders, configurable six-job outage recovery, solver-driven factory playback, estimated emissions and a holdout decision audit. The five-job CP-SAT scenario remains separate. API regression tests passed; Chromium acceptance is pending on the pinned Ubuntu 24.04 runner. All results are synthetic. Carbon estimates use an editable illustrative factor; no measured plant savings are claimed.
+
+- [Live application](https://shiftforge-team-unified.onrender.com)
+- [Latest browser acceptance run](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50516694781)
