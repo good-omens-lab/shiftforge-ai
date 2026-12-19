@@ -1,4 +1,7 @@
 import traceback
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prototype'))
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -80,6 +83,9 @@ def create_response(result, scenario):
 
     return {
         "scenario": scenario,
+        "synthetic": True,
+        "scenario_family": "five-job-cp-sat",
+        "accounting_scope": "remaining scheduled jobs only" if scenario == "recovery" else "scheduled processing only",
         "solver_status": str(result.get("status", "UNKNOWN")),
         "scheduled_jobs": len(schedule),
         "makespan": result.get("actual_makespan"),
@@ -154,3 +160,14 @@ def get_schedule(scenario: str = "normal"):
             status_code=500,
             detail=str(error)
         )
+
+
+@app.get("/api/v1/benchmark")
+def ml_benchmark():
+    from unified import prepare
+    d, e, fifo, nominal, risk, ns, rs = prepare()
+    def pack(rows):
+        return {"jobs": [{"job": int(j)+1, "machine": int(k)+1, "start_min": int(s)*5, "end_min": int(b)*5, "cost_inr": float(cost), "energy_kwh": float(e[j,k])} for j,k,s,b,cost,*_ in rows], "metrics": {"cost_inr": float(sum(r[4] for r in rows)), "makespan_min": int(max(r[3] for r in rows))*5, "energy_kwh": float(sum(e[r[0],r[1]] for r in rows))}}
+    def stats(s):
+        return {"cost_inr": float(s[0]), "mean_tardiness_min": float(s[1]), "all_on_time_fraction": float(s[2])}
+    return {"schema_version": "1.0", "scenario": "synthetic-six-job", "synthetic": True, "schedules": {name: pack(rows) for name,rows in (("fifo",fifo),("nominal",nominal),("risk_aware",risk))}, "holdout": {"scenarios": 500, "nominal": stats(ns), "risk_aware": stats(rs)}}
