@@ -1,4 +1,5 @@
 import threading
+import json
 import unittest
 from http.server import HTTPServer
 from urllib.request import urlopen
@@ -27,6 +28,19 @@ class UnifiedHTTPTests(unittest.TestCase):
         for heading in ('ML prediction', 'Nominal schedule', 'Risk-aware schedule', 'Simulate outage'):
             self.assertIn(heading, body)
 
+    def test_benchmark_api(self):
+        with urlopen(self.url+"api/v1/benchmark", timeout=120) as response:
+            self.assertEqual(response.status,200)
+            data=json.load(response)
+        self.assertTrue(data["synthetic"])
+        self.assertEqual(data["holdout"]["scenarios"],500)
+        for name in ("fifo","nominal","risk_aware"):
+            rows=data["schedules"][name]["jobs"]
+            self.assertEqual(len(rows),6)
+            self.assertEqual(len({r["job"] for r in rows}),6)
+            self.assertTrue(all(r["end_min"]>r["start_min"] for r in rows))
+        self.assertLess(data["schedules"]["nominal"]["metrics"]["cost_inr"],data["schedules"]["fifo"]["metrics"]["cost_inr"])
+
     def test_invalid_outage(self):
         payload = urlencode({'machine': 0, 'start': 0, 'duration': 15}).encode()
         with urlopen(self.url, data=payload, timeout=120) as response:
@@ -41,6 +55,8 @@ class UnifiedHTTPTests(unittest.TestCase):
         with urlopen(self.url, data=payload, timeout=120) as response:
             body = response.read().decode()
         self.assertIn('<h2>Recovered schedule</h2>', body)
+        self.assertIn('Before outage', body)
+        self.assertIn('After recovery', body)
 
 
 if __name__ == '__main__':
