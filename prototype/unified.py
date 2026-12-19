@@ -104,6 +104,28 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length",str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+    def recovery_api(self,form):
+        import json
+        try:
+            d,e,fifo,nominal,chosen,_,_=prepare()
+            cap=max(r[3] for r in chosen)
+            m,s,t=(int(form[k][0]) for k in ("machine","start","duration"))
+            if not 1<=m<=d.shape[1] or not 0<=s<=cap*5 or not 5<=t<=60 or s%5 or t%5:
+                raise ValueError("Use valid machine and five-minute increments.")
+            out=recover(chosen,d,e,s//5,(m-1,s//5,(s+t)//5),cap+12,due=cap)
+            def rows(items):
+                return [{"job":int(j)+1,"machine":int(k)+1,"start_min":int(a)*5,"end_min":int(b)*5,"cost_inr":float(cost)} for j,k,a,b,cost,*_ in items]
+            payload={"synthetic":True,"before":rows(chosen),"after":rows(out),"makespan_min":int(max(r[3] for r in out))*5,"cost_inr":float(sum(r[4] for r in out))}
+            status=200
+        except (KeyError,IndexError,ValueError,RuntimeError,AssertionError) as exc:
+            payload={"error":str(exc)}
+            status=422
+        body=json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type","application/json; charset=utf-8")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
     def do_HEAD(self):
         self.send_response(200)
         self.send_header("Content-Type","text/html; charset=utf-8")
@@ -133,7 +155,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError: self.send_error(400); return
         if not 0<=n<=4096: self.send_error(413); return
         form=parse_qs(self.rfile.read(n).decode(),keep_blank_values=True)
-        if urlsplit(self.path).path=="/custom": self.custom(form)
+        if urlsplit(self.path).path=="/api/v1/recovery": self.recovery_api(form)
+        elif urlsplit(self.path).path=="/custom": self.custom(form)
         else: self.respond(form)
 if __name__=="__main__":
     print("Open http://127.0.0.1:8000")
