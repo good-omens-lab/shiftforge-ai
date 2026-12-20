@@ -3,15 +3,24 @@ Rejects outages intersecting running jobs; no interrupted-job physics."""
 import numpy as np
 from scipy.optimize import milp, Bounds, LinearConstraint
 from scipy.sparse import lil_matrix
-from integrated import predict, solve, rate
+from integrated import predict, solve, rate, validate_inputs
 
 def recover(original,d,e,now,outage,cap,due=8,late_penalty=5,change_penalty=.5):
+    validate_inputs(d, e)
     machine,start,end=outage
     n,m=d.shape
     if not (0<=machine<m and 0<=now<=start<end and cap>=now):
         raise ValueError("Invalid outage or horizon")
     if sorted(r[0] for r in original)!=list(range(n)):
         raise ValueError("Expected one original operation per job")
+    occupied = set()
+    for j,k,s,b,*_ in original:
+        if not 0 <= k < m or s < 0 or b-s != d[j,k]:
+            raise ValueError("Invalid original machine or duration")
+        for t in range(s,b):
+            if (k,t) in occupied:
+                raise ValueError("Overlapping original jobs")
+            occupied.add((k,t))
     frozen=[r for r in original if r[2]<now]
     pending=[r for r in original if r[2]>=now]
     if any(k==machine and s<end and b>start for j,k,s,b,*_ in frozen):

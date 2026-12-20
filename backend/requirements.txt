@@ -1,5 +1,7 @@
 -r ../prototype/requirements.txt
-fastapi==0.115.12
-uvicorn==0.34.2
-ortools==9.14.6206
+fastapi==0.168.3
+starlette==1.11.2
+uvicorn==0.58.0
+ortools==9.15.6755
+protobuf==6.33.6
 simpy==4.1.1

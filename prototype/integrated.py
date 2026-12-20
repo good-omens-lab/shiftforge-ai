@@ -18,7 +18,16 @@ def predict():
 
 def rate(t): return 10 if 2<=t<6 else 6
 
+def validate_inputs(d, e):
+    if d.ndim != 2 or not d.size or d.shape != e.shape:
+        raise ValueError("Expected matching non-empty job by machine matrices")
+    if not np.issubdtype(d.dtype, np.integer) or np.any(d <= 0):
+        raise ValueError("Use positive integer slot counts")
+    if not np.isfinite(e).all() or np.any(e <= 0):
+        raise ValueError("Use finite positive energy estimates")
+
 def solve(d,e):
+    validate_inputs(d, e)
     n,m=d.shape; due=[8]*n; rows=[]; free=[0]*m
     def slot(j,k,s):
         end=s+int(d[j,k]); return (j,k,s,end,float(e[j,k])*sum(rate(t) for t in range(s,end))/(end-s),max(0,end-due[j]))
