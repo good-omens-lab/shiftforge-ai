@@ -13,16 +13,32 @@ FEATURES=['machine_id','material','feed_mm_min','spindle_rpm','path_mm']
 TARGETS=['duration_min','energy_kwh']
 def train(df):
     required=['run_id']+FEATURES+TARGETS
+    absent = sorted(set(required)-set(df.columns))
+    if absent: raise ValueError('Missing columns: '+', '.join(absent))
+    df = df.copy()
     if df[required].isna().any().any(): raise ValueError('Missing values')
-    if (df[TARGETS+FEATURES[2:]]<=0).any().any(): raise ValueError('Nonpositive measurements')
+    numeric = TARGETS+FEATURES[2:]
+    try:
+        df[numeric] = df[numeric].apply(pd.to_numeric, errors='raise')
+    except (ValueError, TypeError) as exc:
+        raise ValueError('Non-numeric measurements') from exc
+    if not np.isfinite(df[numeric].to_numpy(dtype=float)).all():
+        raise ValueError('Non-finite measurements')
+    if (df[numeric]<=0).any().any(): raise ValueError('Nonpositive measurements')
+    if df.run_id.nunique()<4: raise ValueError('At least four distinct run IDs required')
     a,b=next(GroupShuffleSplit(n_splits=1,test_size=.25,random_state=42).split(df,groups=df.run_id))
     assert not set(df.iloc[a].run_id)&set(df.iloc[b].run_id)
     X=df[FEATURES]; report={}
     for target in TARGETS:
         y=df[target]; prep=ColumnTransformer([('cat',OneHotEncoder(handle_unknown='ignore',sparse_output=False),FEATURES[:2])],remainder='passthrough')
         model=make_pipeline(prep,HistGradientBoostingRegressor(random_state=42))
-        model.fit(X.iloc[a],y.iloc[a]); pred=model.predict(X.iloc[b]); dummy=DummyRegressor(strategy='median').fit(X.iloc[a],y.iloc[a]); base=dummy.predict(X.iloc[b]); report[target]={'mae':mean_absolute_error(y.iloc[b],pred),'baseline_mae':mean_absolute_error(y.iloc[b],base)}
-    return {'train_rows':len(a),'test_rows':len(b),'metrics':report}
+        model.fit(X.iloc[a],y.iloc[a]); pred=model.predict(X.iloc[b]); dummy=DummyRegressor(strategy='median').fit(X.iloc[a],y.iloc[a]); base=dummy.predict(X.iloc[b]); actual = y.iloc[b].to_numpy(dtype=float)
+        denom = float(np.abs(actual).sum())
+        report[target] = {'mae': mean_absolute_error(actual,pred),
+                          'baseline_mae': mean_absolute_error(actual,base),
+                          'wape_pct': float(100*np.abs(actual-pred).sum()/denom),
+                          'baseline_wape_pct': float(100*np.abs(actual-base).sum()/denom)}
+    return {'train_rows':len(a),'test_rows':len(b),'train_runs':int(df.iloc[a].run_id.nunique()),'test_runs':int(df.iloc[b].run_id.nunique()),'metrics':report}
 def synthetic():
     r=np.random.default_rng(42); n=240; feed=r.uniform(100,500,n); path=r.uniform(500,3000,n); duration=path/feed+1; power=r.uniform(2,3,n)
     return pd.DataFrame(dict(run_id=np.arange(n)//3,machine_id='demo',material='aluminum',feed_mm_min=feed,spindle_rpm=r.uniform(1000,4000,n),path_mm=path,duration_min=duration,energy_kwh=duration*power/60))
