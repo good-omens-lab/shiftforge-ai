@@ -45,13 +45,13 @@ All members are CSE students at IIT Patna, with equal team voting rights. Respon
 | Member | Technical responsibility |
 |---|---|
 | Rahul Kumar Sahoo — Team Lead | End-to-end architecture, AI/ML, MILP optimization, full-stack integration, testing and release engineering |
-| Prashant Raj | Independent ML and optimization validation (assigned) |
+| Prashant Raj | Research methodology and validation support (assigned); pending validation covered by team lead |
 | Aman Kumar | React frontend, FastAPI, CP-SAT and industrial simulation contribution |
 
 See the [contribution audit](docs/contribution-audit-2026-12-19.md) for evidence and limitations. Faculty mentor consent is pending.
 
 ## Round 1 reference results
-All synthetic; supplied verified reference figures for revision `f42e8fc`: FIFO INR 33.68 vs optimized INR 30.41 (9.7% lower), 40 min makespan both. Risk-aware vs nominal MILP across 500 scenarios: mean tardiness 7.01 to 5.90 min, on-time 21.4% to 28.4%, mean cost INR 30.03 to 30.16 (+0.4%). Outage recovery: M2 unavailable from minute 20 for 15 min; J1 moves M2 to M3, makespan 40 to 45 min. Reported 21 passing unit tests. WAPE, interval coverage and recovery latency are targets only. These reference results have not been rerun in this documentation update.
+All synthetic; supplied verified reference figures for revision `f42e8fc`: FIFO INR 33.68 vs optimized INR 30.41 (9.7% lower), 40 min makespan both. Risk-aware vs nominal MILP across 500 scenarios: mean tardiness 7.01 to 5.90 min, on-time 21.4% to 28.4%, mean cost INR 30.03 to 30.16 (+0.4%). Outage recovery: M2 unavailable from minute 20 for 15 min; J1 moves M2 to M3, makespan 40 to 45 min. Historical run reported 21 passing unit tests. WAPE, interval coverage and recovery latency are targets only. These reference results have not been rerun in this documentation update.
 
 ## Reproduction evidence — 19 December 2026
 [CI run 50464390550](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50464390550) on commit `38fa3bdb022edaf1d6a10fc6173e54fdb35916db` passed 21 tests in 1.098 s and reproduced FIFO INR 33.6805 and MILP INR 30.4142, energy 4.1068 and 3.8668 kWh respectively, both 40 min and zero tardiness. Synthetic only. The separate `prototype/verify_reproduction.py` gate was not invoked by this run; a later CI run 50470716593 passed the reproduction gate. Alternative local environment discrepancies have not been causally isolated.
@@ -64,4 +64,8 @@ Render reports revision `d1909b7` live. The seven modules include custom determi
 - [Latest browser acceptance run](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50516694781)
 
 ## Main integration
-PR #4 merged with history preserved at `9855ae7`. Post-merge validation remains pending.
+PR #4 merged with history preserved at `9855ae7`. Post-merge validation passed in [run 50517296744](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50517296744) (22 tests, pinned reproduction and scaling).
+
+## Round 1 validation upgrade — 20 December 2026
+
+Training rejects missing columns, non-finite/nonpositive measurements and fewer than four distinct run IDs. Group-held-out MAE and WAPE are reported against a median baseline. Four new regression tests cover evaluation and malformed inputs. [CI run 50592995210](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50592995210) passed on `1f041fd969df01164785742cde73b8a062b7ce53`. Local Python 3.12.16, NumPy 2.3.5, pandas 2.2.3, scikit-learn 1.8.0 and SciPy 1.17.0: 26 tests passed; synthetic smoke WAPE 8.29% duration, 13.89% energy, versus median 41.71% and 42.08% (20 held-out run IDs). This local environment differs from pinned CI. These are synthetic estimates, not factory predictions or validation. Pilot WAPE, interval coverage and recovery SLA remain targets. Pending independent research evaluation is covered by the team lead without attributing completed work to the original assignee.
