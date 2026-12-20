@@ -1,6 +1,30 @@
 # ShiftForge AI
 
-Uncertainty-aware production and energy scheduling for industrial machining facilities. Developed by Good Omens for Thermax InnoMax 2.0.
+**Production scheduling that accounts for energy cost, deadlines and machine disruptions.**
+
+Good Omens · IIT Patna · Thermax InnoMax 2.0
+
+[Launch the prototype](https://shiftforge-team-unified.onrender.com) · [Regression evidence](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50593376649) · [Integration evidence](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50593376629)
+
+## Results at a glance
+
+| Metric | Baseline | Optimized |
+|---|---:|---:|
+| Processing electricity cost | ₹33.68 | ₹30.41 |
+| Processing energy | 4.1068 kWh | 3.8668 kWh |
+| Makespan | 40 min | 40 min |
+| Mean tardiness (risk comparison) | 7.01 min | 5.90 min |
+
+The first three rows describe the six-job FIFO/MILP experiment. The final row compares nominal and risk-aware schedules across 500 synthetic holdout scenarios. These are simulated results, not measured plant savings.
+
+## Three-minute jury walkthrough
+
+1. Open the unified application and allow the free hosting service to wake up.
+2. Compare FIFO and MILP cost and energy in ML & uncertainty intelligence.
+3. Use factory playback to inspect machine allocation over time.
+4. Change the delay penalty in the reliability trade-off panel to compare existing schedules.
+5. Open Disruption Lab and simulate CNC-02 unavailable from minute 20 for 15 minutes. Inspect the before/after schedule and J1 reassignment to M3.
+6. Explain that the separate five-job CP-SAT example is not a like-for-like comparison with the six-job experiment.
 
 ## Live demonstrations
 
@@ -48,10 +72,10 @@ All members are CSE students at IIT Patna, with equal team voting rights. Respon
 | Prashant Raj | Research methodology and validation support (assigned); pending validation covered by team lead |
 | Aman Kumar | React frontend, FastAPI, CP-SAT and industrial simulation contribution |
 
-See the [contribution audit](docs/contribution-audit-2026-12-19.md) for evidence and limitations. Faculty mentor consent is pending.
+See the [contribution audit](docs/contribution-audit-2026-12-19.md) for evidence and limitations. Faculty mentor consent confirmed by the team lead on 20 December 2026.
 
 ## Round 1 reference results
-All synthetic; supplied verified reference figures for revision `f42e8fc`: FIFO INR 33.68 vs optimized INR 30.41 (9.7% lower), 40 min makespan both. Risk-aware vs nominal MILP across 500 scenarios: mean tardiness 7.01 to 5.90 min, on-time 21.4% to 28.4%, mean cost INR 30.03 to 30.16 (+0.4%). Outage recovery: M2 unavailable from minute 20 for 15 min; J1 moves M2 to M3, makespan 40 to 45 min. Historical run reported 21 passing unit tests. WAPE, interval coverage and recovery latency are targets only. These reference results have not been rerun in this documentation update.
+All synthetic; supplied verified reference figures for revision `f42e8fc`: FIFO INR 33.68 vs optimized INR 30.41 (9.7% lower), 40 min makespan both. Risk-aware vs nominal MILP across 500 scenarios: mean tardiness 7.01 to 5.90 min, on-time 21.4% to 28.4%, mean cost INR 30.03 to 30.16 (+0.4%). Outage recovery: M2 unavailable from minute 20 for 15 min; J1 moves M2 to M3, makespan 40 to 45 min. Historical run reported 21 passing unit tests. Industrial pilot WAPE, interval coverage and recovery latency are targets only. These reference results have not been rerun in this documentation update.
 
 ## Reproduction evidence — 19 December 2026
 [CI run 50464390550](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50464390550) on commit `38fa3bdb022edaf1d6a10fc6173e54fdb35916db` passed 21 tests in 1.098 s and reproduced FIFO INR 33.6805 and MILP INR 30.4142, energy 4.1068 and 3.8668 kWh respectively, both 40 min and zero tardiness. Synthetic only. The separate `prototype/verify_reproduction.py` gate was not invoked by this run; a later CI run 50470716593 passed the reproduction gate. Alternative local environment discrepancies have not been causally isolated.
