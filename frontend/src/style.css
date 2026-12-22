@@ -1103,3 +1103,82 @@ footer {
         padding: 8px;
     }
 }
+/* The planner and workshop share a navigation rail and numeric type scale. */
+:root {color-scheme: dark; --muted:#adbed2; font-family: "DM Sans", system-ui, sans-serif}
+.sidebar {position:sticky;top:0;height:100vh}
+.side-label {margin:25px 0 9px 12px;color:#9fb4ca}
+.nav.active,.nav:hover {background:#143d44;color:#79efdc}
+.kicker {color:#69dfca;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.6px}
+.planner {font-size:15px;line-height:1.45;color:#c5d4e4;font-variant-numeric:tabular-nums}
+.plan {background:#132234;border:1px solid #2a4058;border-radius:14px;margin-bottom:18px;padding:24px;min-width:0}
+.plan :is(h1,h2,h3,p) {margin:0}
+.plan :is(h1,h2,h3,b,strong) {color:#f4f8fc}
+.plan h1 {font-size:clamp(25px,3vw,36px);letter-spacing:-1.3px}
+.plan h2,.plan h3 {font-size:22px;margin:6px 0 14px}
+.row,.chooser,fieldset {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row {justify-content:space-between;margin:6px 0 16px}
+.planner :is(input,button,select,textarea) {font:inherit;background:#0a1828;border:1px solid #4c6177;color:#f3faff;border-radius:7px;padding:9px 13px;max-width:100%;accent-color:#46d8bf}
+.planner button {background:#74e4cd;color:#082729;border:0;font-weight:700;cursor:pointer}
+.planner button:hover {filter:brightness(1.12)}
+.chooser {padding:4px;background:#091625;border-radius:10px}
+.chooser button {background:transparent;color:#c5d4e4;font-size:14px}
+.chooser [aria-pressed=true]{background:#175458;color:#a1ffec}
+.readings,.compare{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.readings{background:#0e1b2b;border-radius:10px;padding:17px 20px;margin-bottom:22px}
+.readings strong {display:block;font-size:26px}
+.readings span {color:#7ee8d2;font-size:14px}
+.lane {display:flex;align-items:center;gap:12px;margin:9px 0}
+.lane b {width:30px;font-size:14px}
+.lane>div{position:relative;flex:1;height:36px;border-radius:6px;background:repeating-linear-gradient(90deg,#30455b 0 1px,#091726 1px 25%);overflow:hidden}
+.bar,.out{position:absolute;top:0;bottom:0;display:grid;place-items:center;border-right:2px solid #132234;background:#65dbc4;color:#092437;overflow:hidden;font-weight:800;font-size:15px;border-radius:5px}
+.job2,.job5 {background:#90bff7}
+.job3,.job6 {background:#abc9d2}
+.out {color:#ffdc97;background:repeating-linear-gradient(135deg,#624627 0 6px,#50391e 6px 12px);font-size:13px}
+.scale {display:flex;justify-content:space-between;margin-left:42px;color:#b2c5db;font-size:13px}
+.plan .note {font-size:14px;color:#bdcde0;margin-top:14px}
+.compare {grid-template-columns:repeat(2,minmax(0,1fr))}
+.compare>div,.compare>section {padding:16px;background:#0c1929;border-radius:10px}
+.riskline strong{font-size:28px;margin-right:6px}
+.rail{height:9px;background:#293f56;margin:6px 0 12px;border-radius:5px}
+.rail div{background:#83b6ee;height:100%;border-radius:5px}
+.compare>div+div .rail div{background:#60ddc4}
+.lab summary{color:#e5f3ff;font-size:18px;cursor:pointer;font-weight:bold}
+.lab[open] summary,.lab form,.subpanel>p,.lab p {margin:12px 0}
+.lab[open] summary {margin-top:0}
+fieldset{border:0;margin:0;padding:0;align-items:end;gap:14px;min-width:0;max-width:100%}
+fieldset label{display:grid;gap:6px;max-width:100%;flex:1 1 125px}
+fieldset label:has(textarea){flex-basis:100%}
+#recovery-result{padding:18px 0 4px}
+.planner [role=alert]{color:#ffbf97}
+.planner table {width:100%;font-size:14px}
+.planner :is(th,td){color:#d3e0ef;font-size:14px;padding:10px}
+.subpanel,.lab {overflow:auto}
+.subpanel small,.metric small,.axis-foot,.gantt-axis{color:#acbfd5;font-size:12px}
+.gantt-axis>div{position:relative;margin-right:0}
+.gantt-axis>div span:last-child{translate:-9px 0}
+:focus-visible {outline:3px solid #ffcb77;outline-offset:3px}
+@media(max-width:930px){
+ .compare,.readings{grid-template-columns:1fr;gap:10px}
+ .readings strong {font-size:21px}
+ .readings>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ .readings span{width:100%}
+}
+@media(max-width:700px){
+ .app-shell{display:block}
+ .sidebar{height:auto;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;position:static}
+ .sidebar .brand{display:none}
+ .sidebar .nav{font-size:11px;flex-direction:column;gap:3px;line-height:1.15;height:62px;text-align:center;margin:0;overflow-wrap:anywhere}
+ .plan{padding:14px}
+ .chooser{width:100%;gap:0}
+ .chooser button{padding:9px 4px;font-size:12px;flex:1}
+ .readings{padding:12px}
+ .kicker{font-size:11px;letter-spacing:1px}
+ .scale{font-size:11px}
+ .bar,.out{font-size:12px}
+ .lab form,.lab fieldset{width:100%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.lane>div{background:linear-gradient(90deg,#30455b 1px,#091726 1px)}
+.scale{position:relative;height:20px}
+.scale span{position:absolute}
+.scale span:not(:first-child,:last-child){transform:translateX(-50%)}

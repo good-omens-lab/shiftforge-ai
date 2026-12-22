@@ -92,6 +92,8 @@ def calculate_energy_cost(start, duration, power_kw):
         total_cost: Electricity cost in Rs.
     """
 
+    if start < 0 or duration <= 0 or power_kw <= 0 or start + duration > HORIZON:
+        raise ValueError("Operation outside the tariff horizon or invalid load")
     finish = start + duration
 
     total_energy = 0.0
@@ -166,6 +168,10 @@ def optimize_schedule(
 
     jobs = JOBS if jobs_to_schedule is None else list(jobs_to_schedule)
 
+    if len({job["id"] for job in jobs}) != len(jobs):
+        raise ValueError("Duplicate job IDs")
+    if any(job["release_time"] < 0 or job["due_time"] < 0 for job in jobs):
+        raise ValueError("Negative job time")
     if not jobs:
         raise ValueError("No jobs were supplied to the optimizer.")
 
@@ -240,7 +246,7 @@ def optimize_schedule(
             if machine in unavailable_machines:
                 continue
 
-            last_start = latest_finish - duration
+            last_start = min(latest_finish, max_makespan) - duration
 
             if last_start < job_earliest_start:
                 continue
@@ -348,17 +354,13 @@ def optimize_schedule(
     # Electricity cost is the primary objective.
     # Makespan is the secondary objective.
 
-    total_cost_cents = sum(
-        int(round(info["cost"] * 100)) * choice
-        for choice_index, info in candidate_information.items()
-        for choices in job_choices.values()
-        for choice in choices
-        if choice.Index() == choice_index
+    # kW * minutes * INR/kWh is exactly 60 times cost in rupees.
+    # Integer inputs allow exact comparisons without per-job paise rounding.
+    scaled_cost = sum(
+        round(candidate_information[v.Index()]["cost"] * 60) * v
+        for choices in job_choices.values() for v in choices
     )
-
-    model.Minimize(
-        total_cost_cents * (HORIZON + 1) + makespan
-    )
+    model.Minimize(scaled_cost * (HORIZON + 1) + makespan)
 
     # --------------------------------------------------------
     # Solve optimization model
@@ -367,6 +369,8 @@ def optimize_schedule(
     solver = cp_model.CpSolver()
 
     solver.parameters.max_time_in_seconds = 30
+    solver.parameters.num_search_workers = 1
+    solver.parameters.random_seed = 42
 
     status = solver.Solve(model)
 

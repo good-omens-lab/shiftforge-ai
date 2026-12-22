@@ -19,6 +19,8 @@ jobs:
         working-directory: frontend
       - run: python -m unittest discover -s . -p 'test*.py'
         working-directory: prototype
+      - run: python -m unittest test_api -v
+        working-directory: backend
       - name: Test combined API
         run: |
           cd backend

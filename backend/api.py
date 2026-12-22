@@ -1,10 +1,14 @@
 import traceback
+import os
+from functools import lru_cache
+from threading import Lock
+from pydantic import BaseModel, Field, ConfigDict
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prototype'))
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from optimizer import MACHINES, JOBS, optimize_schedule, calculate_energy_cost
@@ -73,6 +77,8 @@ def normalize_schedule(result):
 
 
 def create_response(result, scenario):
+    if result is None:
+        raise HTTPException(409, "No schedule found within the current constraints and time limit.")
     schedule = normalize_schedule(result)
 
     energy_by_machine = {}
@@ -85,6 +91,8 @@ def create_response(result, scenario):
 
     return {
         "scenario": scenario,
+        "machine_kw": {k: m["power_kw"] for k, m in MACHINES.items()},
+        "requested_jobs": 3 if scenario == "recovery" else len(JOBS),
         "synthetic": True,
         "scenario_family": "five-job-cp-sat",
         "accounting_scope": "remaining scheduled jobs only" if scenario == "recovery" else "scheduled processing only",
@@ -92,10 +100,10 @@ def create_response(result, scenario):
         "scheduled_jobs": len(schedule),
         "makespan": result.get("actual_makespan"),
         "energy_kwh": round(
-            sum(row["energy_kwh"] for row in schedule), 2
+            result["energy"], 2
         ),
         "cost_rupees": round(
-            sum(row["cost_rupees"] for row in schedule), 2
+            result["cost"], 2
         ),
         "schedule": schedule,
         "energy_by_machine": [
@@ -106,20 +114,41 @@ def create_response(result, scenario):
 
 
 @app.get("/")
-def home():
+def home(request: Request):
+    # Keep the submitted Render hostname working while serving the dashboard
+    # from Vercel. Direct access remains available for an emergency fallback.
+    if (request.url.hostname == "shiftforge-team-unified.onrender.com"
+            and request.query_params.get("direct") != "1"):
+        return RedirectResponse(
+            "https://shiftforge-frontend-preview.vercel.app/",
+            status_code=307,
+            headers={"Cache-Control": "no-store"},
+        )
     index = Path(__file__).resolve().parents[1] / "frontend" / "dist" / "index.html"
     if index.is_file():
         return FileResponse(index)
     return {"message": "ShiftForge AI API is running"}
 
 
+@app.head("/api/health", include_in_schema=False)
+def health_head():
+    return Response(status_code=200)
+
+
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "revision": os.getenv("RENDER_GIT_COMMIT", "local") }
 
 
 @app.get("/api/schedule")
 def get_schedule(scenario: str = "normal"):
+    if scenario not in ("normal", "recovery"):
+        raise HTTPException(400, "Invalid scenario")
+    return _schedule(scenario)
+
+
+@lru_cache(maxsize=2)
+def _schedule(scenario):
 
     try:
         if scenario == "normal":
@@ -161,7 +190,7 @@ def get_schedule(scenario: str = "normal"):
         traceback.print_exc()
         raise HTTPException(
             status_code=500,
-            detail=str(error)
+            detail="Scheduling failed. Please retry."
         )
 
 
@@ -181,10 +210,12 @@ if _dist.is_dir():
     app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="frontend-assets")
 
 
-from threading import Lock
-from pydantic import BaseModel, Field
 _custom_lock = Lock()
-class CustomOrder(BaseModel):
+
+class StrictInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+class CustomOrder(StrictInput):
     jobs: str = Field(max_length=4000)
     power: str = Field(max_length=40)
     peak: int = Field(ge=1,le=100)
@@ -194,16 +225,20 @@ class CustomOrder(BaseModel):
 def custom_order(order: CustomOrder):
     from app import run
     try:
-        with _custom_lock:
+        if not _custom_lock.acquire(timeout=0.5):
+            raise HTTPException(503, "Another order is being solved. Retry shortly.")
+        try:
             b,o,x,y,status=run(order.jobs,order.power,order.peak,order.off)
+        finally:
+            _custom_lock.release()
         def pack(rows):
             return [{"job":str(j),"machine":int(k)+1,"start_hour":int(s),"end_hour":int(e)} for j,k,s,e,*_ in rows]
         return {"synthetic":True,"model":"deterministic-milp","fifo":pack(b),"optimized":pack(o),"fifo_metrics":x,"optimized_metrics":y,"solver_status":str(status)}
-    except (ValueError,AssertionError) as exc:
-        raise HTTPException(422,detail=str(exc))
+    except (ValueError,AssertionError):
+        raise HTTPException(422, "Use 1–20 unique job IDs, durations of 1–8 hours, due hours of 1–100 and three powers of 1–100 kW.")
 
 
-class OutageInput(BaseModel):
+class OutageInput(StrictInput):
     machine: int = Field(ge=1,le=3)
     start: int = Field(ge=0)
     duration: int = Field(ge=5,le=60)
@@ -212,6 +247,8 @@ class OutageInput(BaseModel):
 def configurable_recovery(order: OutageInput):
     from unified import prepare
     from recovery import recover
+    if order.start % 5 or order.duration % 5 or order.start > 40:
+        raise HTTPException(422, "Start at 0–40 min and use five-minute increments.")
     d,e,_,_,chosen,_,_=prepare()
     cap=max(r[3] for r in chosen)
     m,s,t=order.machine,order.start,order.duration
@@ -222,5 +259,7 @@ def configurable_recovery(order: OutageInput):
         def pack(rows):
             return [{"job":int(j)+1,"machine":int(k)+1,"start_min":int(a)*5,"end_min":int(b)*5,"cost_inr":float(cost)} for j,k,a,b,cost,*_ in rows]
         return {"synthetic":True,"before":pack(chosen),"after":pack(out),"makespan_min":int(max(r[3] for r in out))*5,"cost_inr":float(sum(r[4] for r in out))}
-    except (ValueError,RuntimeError,AssertionError) as exc:
-        raise HTTPException(422,detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc))
+    except (RuntimeError, AssertionError):
+        raise HTTPException(409, "Could not certify recovery. Review the original plan.")
