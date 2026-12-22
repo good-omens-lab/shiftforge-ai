@@ -1,4 +1,5 @@
 import { Plan, Timeline } from "./Planning";
+import { fetchWhenReady } from "./api.js";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { ResponsiveContainer, PieChart, Pie, Tooltip, Cell } from "recharts";
@@ -493,7 +494,7 @@ function MLBenchmark() {
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    fetch(API_BASE_URL + "/api/v1/benchmark", { signal: controller.signal })
+    fetchWhenReady(API_BASE_URL + "/api/v1/benchmark", { signal: controller.signal })
       .then((r) => {
         if (!r.ok) throw new Error("Benchmark unavailable");
         return r.json();
@@ -853,7 +854,7 @@ export default function App() {
       setApiData(null);
 
       try {
-        const response = await fetch(
+        const response = await fetchWhenReady(
           `${API_BASE_URL}/api/schedule?scenario=${scenario}`,
           { signal: controller.signal },
         );
@@ -1092,8 +1093,7 @@ export default function App() {
               <div className="notice api-notice">
                 <AlertTriangle size={16} />
                 <span>
-                  Backend connection failed: {apiError} Make sure FastAPI is
-                  running on port 8000 and CORS allows the frontend.
+                  Backend unavailable: {apiError} Please retry in a moment.
                 </span>
                 <button className="text-button" onClick={refreshSchedule}>
                   Retry
@@ -1104,7 +1104,7 @@ export default function App() {
             {apiLoading && (
               <div className="notice api-notice">
                 <RefreshCw size={16} />
-                <span>Fetching the optimized production schedule...</span>
+                <span>Connecting to the optimizer. If the server is asleep, it may take a minute to start.</span>
               </div>
             )}
 
@@ -1539,7 +1539,7 @@ export default function App() {
                     </b>
                     <small>
                       {apiError
-                        ? "Check FastAPI terminal"
+                        ? "Retry backend connection"
                         : "Status returned by OR-Tools"}
                     </small>
                   </div>
