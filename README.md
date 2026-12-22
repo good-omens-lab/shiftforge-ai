@@ -4,7 +4,7 @@
 
 Good Omens · IIT Patna · Thermax InnoMax 2.0
 
-[Launch the prototype](https://shiftforge-team-unified.onrender.com) · [Regression evidence](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50593376649) · [Integration evidence](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50593376629)
+[Launch the frontend](https://shiftforge-frontend-preview.vercel.app) · [Original submitted link](https://shiftforge-team-unified.onrender.com) · [Regression evidence](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50593376649) · [Integration evidence](https://github.com/good-omens-lab/shiftforge-ai/actions/runs/50593376629)
 
 ## Results at a glance
 
