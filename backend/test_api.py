@@ -1,8 +1,9 @@
 import unittest
+import json
 from unittest.mock import patch
 from fastapi import HTTPException
 from pydantic import ValidationError
-from api import OutageInput, CustomOrder, create_response, get_schedule, configurable_recovery
+from api import app, OutageInput, CustomOrder, create_response, get_schedule, configurable_recovery
 from optimizer import JOBS, calculate_energy_cost, optimize_schedule
 
 
@@ -58,3 +59,58 @@ class WorkshopTests(unittest.TestCase):
                     self.assertNotIn((m,t),load)
                     load.add((m,t))
             self.assertEqual(seen, set(jobs) if mode=='normal' else {'JOB-01','JOB-04','JOB-05'})
+
+
+async def asgi_request(method, host, path, query=b""):
+    messages = []
+    scope = {
+        "type": "http", "asgi": {"version": "3.0", "spec_version": "2.4"},
+        "http_version": "1.1", "method": method, "scheme": "https",
+        "path": path, "raw_path": path.encode(), "query_string": query,
+        "root_path": "", "headers": [(b"host", host.encode())],
+        "client": ("127.0.0.1", 1234), "server": (host, 443),
+    }
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        messages.append(message)
+
+    await app(scope, receive, send)
+    start = next(m for m in messages if m["type"] == "http.response.start")
+    body = b"".join(m.get("body", b"") for m in messages
+                    if m["type"] == "http.response.body")
+    return start["status"], dict(start["headers"]), body
+
+
+class DeploymentRoutingTests(unittest.IsolatedAsyncioTestCase):
+    host = "shiftforge-team-unified.onrender.com"
+
+    async def test_submitted_homepage_redirects_temporarily(self):
+        status, headers, _ = await asgi_request("GET", self.host, "/")
+        self.assertEqual(status, 307)
+        self.assertEqual(headers[b"location"], b"https://shiftforge-frontend-preview.vercel.app/")
+        self.assertEqual(headers[b"cache-control"], b"no-store")
+
+    async def test_local_homepage_and_explicit_fallback_are_preserved(self):
+        for host, query in [("localhost", b""), (self.host, b"direct=1")]:
+            status, headers, _ = await asgi_request("GET", host, "/", query)
+            self.assertEqual(status, 200)
+            self.assertNotIn(b"location", headers)
+
+    async def test_health_get_and_head_do_not_redirect(self):
+        status, headers, body = await asgi_request("GET", self.host, "/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["status"], "ok")
+        self.assertNotIn(b"location", headers)
+        status, headers, body = await asgi_request("HEAD", self.host, "/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, b"")
+        self.assertNotIn(b"location", headers)
+
+    async def test_api_errors_are_not_redirected(self):
+        status, headers, body = await asgi_request(
+            "GET", self.host, "/api/schedule", b"scenario=invalid")
+        self.assertEqual(status, 400)
+        self.assertNotIn(b"location", headers)

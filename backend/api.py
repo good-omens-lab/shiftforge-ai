@@ -6,9 +6,9 @@ from pydantic import BaseModel, Field, ConfigDict
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'prototype'))
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from optimizer import MACHINES, JOBS, optimize_schedule, calculate_energy_cost
@@ -114,11 +114,25 @@ def create_response(result, scenario):
 
 
 @app.get("/")
-def home():
+def home(request: Request):
+    # Keep the submitted Render hostname working while serving the dashboard
+    # from Vercel. Direct access remains available for an emergency fallback.
+    if (request.url.hostname == "shiftforge-team-unified.onrender.com"
+            and request.query_params.get("direct") != "1"):
+        return RedirectResponse(
+            "https://shiftforge-frontend-preview.vercel.app/",
+            status_code=307,
+            headers={"Cache-Control": "no-store"},
+        )
     index = Path(__file__).resolve().parents[1] / "frontend" / "dist" / "index.html"
     if index.is_file():
         return FileResponse(index)
     return {"message": "ShiftForge AI API is running"}
+
+
+@app.head("/api/health", include_in_schema=False)
+def health_head():
+    return Response(status_code=200)
 
 
 @app.get("/api/health")
